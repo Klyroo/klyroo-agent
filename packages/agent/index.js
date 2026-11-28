@@ -23,7 +23,7 @@ function isSensitiveElement(el) {
   if (!el || !(el instanceof Element)) return false;
   if (el.hasAttribute('data-agent-redact')) return true;
   if (el.localName === 'kly-pin-input') return true;
-  if (el instanceof HTMLInputElement && el.type === 'password') return true;
+  if (el instanceof HTMLInputElement && (el.type === 'password' || el.getAttribute('type') === 'password')) return true;
   const input = el.querySelector?.('input[type="password"]');
   return Boolean(input);
 }
@@ -413,6 +413,10 @@ export function createAgent({ allow = null, root = null } = {}) {
         if (EDIT_ACTIONS.has(step.action) && isReadOnlyElement(el)) {
           return fail(`Step ${i + 1}: component "${name}" (${ref}) is read-only.`);
         }
+        const sensitive = isSensitiveElement(el);
+        if (sensitive && EDIT_ACTIONS.has(step.action) && !el.hasAttribute('data-agent-allow-write')) {
+          return fail(`Step ${i + 1}: component "${name}" (${ref}) holds sensitive data and refuses agent writes.`);
+        }
         // Only the actions the snapshot lists for this element can run.
         const advertised = describeElement(el).actions ?? [];
         if (!advertised.includes(step.action)) {
@@ -443,12 +447,14 @@ export function createAgent({ allow = null, root = null } = {}) {
         } else if (step.action === 'setValue') {
           const nextVal = args[0] ?? '';
           if ('value' in el) el.value = nextVal;
-          el.setAttribute('value', String(nextVal));
+          // Never reflect sensitive values into the HTML attribute where DOM serialization or DevTools logs could leak them.
+          if (!sensitive) el.setAttribute('value', String(nextVal));
           el.dispatchEvent(new Event('input', { bubbles: true }));
           el.dispatchEvent(new Event('change', { bubbles: true }));
-          el.dispatchEvent(new CustomEvent('kly-change', { bubbles: true, detail: { value: nextVal, source: 'agent' } }));
+          el.dispatchEvent(new CustomEvent('kly-change', { bubbles: true, detail: { value: sensitive ? '[redacted]' : nextVal, source: 'agent' } }));
         } else if (step.action === 'clear') {
           if ('value' in el) el.value = '';
+          if (!sensitive) el.setAttribute('value', '');
           el.dispatchEvent(new Event('input', { bubbles: true }));
           el.dispatchEvent(new Event('change', { bubbles: true }));
         } else if (step.action === 'toggle' || step.action === 'setChecked') {
@@ -467,7 +473,6 @@ export function createAgent({ allow = null, root = null } = {}) {
         }
 
         const newValue = el.value ?? el.getAttribute('value') ?? null;
-        const sensitive = isSensitiveElement(el);
         emitObservedChange({
           component: describeElement(el).component,
           ref,

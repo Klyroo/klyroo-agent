@@ -184,7 +184,7 @@ associated `label`, a form-field container, or the placeholder, title or name. I
 most 100 elements and `query` at most 50 matches. Elements marked `data-agent-confirm` set `step.confirm` for the
 `allow` callback. Like the .NET bridge, it accepts a policy at two levels: `allow` on `createAgent` and `allow` on each `act` call, and it refuses a `data-agent-confirm` element when neither is set. `act` refuses disabled elements (including those inside a disabled `fieldset`) and elements that are not displayed, and turns an exception thrown by an action or a policy into `{ ok: false, error }`. A `data-agent-confirm` step runs only
 when a policy returns exactly `true`. `act` refuses edits (`setValue`, `clear`, `toggle`, `setChecked`) on `readonly` and
-`aria-readonly` elements, and runs only actions the snapshot lists for the element. An element counts as not displayed
+`aria-readonly` elements, refuses edits on sensitive elements (`input[type="password"]`, `kly-pin-input`, `[data-agent-redact]`) unless the element explicitly opts in with `data-agent-allow-write` (never reflecting sensitive values into the HTML `value` attribute), and runs only actions the snapshot lists for the element. An element counts as not displayed
 when it, or an ancestor, is `hidden`, `inert` or `aria-hidden="true"`, is in a closed dialog, or CSS hides it
 (`display`, `visibility`, `content-visibility`). An exact ref beats a label that looks like one. `createAgent({ root })` limits
 snapshot, query and act to one subtree (an element or a function returning one), so the agent cannot act on what it was

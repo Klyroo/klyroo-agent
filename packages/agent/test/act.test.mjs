@@ -328,3 +328,44 @@ test('act refuses more steps than the cap and runs none', async () => {
   assert.equal((await createAgent().act({ steps: steps.slice(0, MAX_STEPS_PER_ACT) })).ok, true);
   assert.equal(b.clicks, MAX_STEPS_PER_ACT);
 });
+
+test('sensitive inputs refuse writes by default and never reflect values into HTML attributes when opted in', async () => {
+  const pwd = input('Password', { type: 'password' });
+  pwd.type = 'password';
+  pwd.value = 'initial-secret';
+
+  const redacted = input('API Key', { 'data-agent-redact': '' });
+  redacted.value = 'sk_live_123';
+
+  const agent = createAgent();
+  const snap = agent.snapshot();
+  assert.equal(snap.find((i) => i.label === 'Password').value, '[redacted]');
+  assert.equal(snap.find((i) => i.label === 'API Key').value, '[redacted]');
+
+  const blocked = await agent.act({ steps: [{ ref: 'Password', action: 'setValue', args: ['new-secret'] }] });
+  assert.equal(blocked.ok, false);
+  assert.match(blocked.error, /sensitive data/);
+  assert.equal(pwd.value, 'initial-secret');
+
+  const blockedClear = await agent.act({ steps: [{ ref: 'API Key', action: 'clear' }] });
+  assert.equal(blockedClear.ok, false);
+  assert.equal(redacted.value, 'sk_live_123');
+
+  // Focusing a sensitive input is still allowed.
+  assert.equal((await agent.act({ steps: [{ ref: 'Password', action: 'focus' }] })).ok, true);
+
+  // Explicit opt-in allows writing el.value without leaking into the value attribute or output.
+  pwd.setAttribute('data-agent-allow-write', '');
+  const observed = [];
+  const unsub = agent.observe((evt) => observed.push(evt));
+  const allowed = await agent.act({ steps: [{ ref: 'Password', action: 'setValue', args: ['rotated-secret'] }] });
+  unsub();
+
+  assert.equal(allowed.ok, true);
+  assert.equal(pwd.value, 'rotated-secret');
+  assert.equal(pwd.getAttribute('value'), null);
+  assert.equal(Object.values(allowed.values)[0], '[redacted]');
+  assert.equal(observed.length, 1);
+  assert.equal(observed[0].value, '[redacted]');
+  assert.equal(observed[0].previous, '[redacted]');
+});
