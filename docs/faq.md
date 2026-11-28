@@ -1,5 +1,7 @@
 # FAQ
 
+Symptoms, causes and fixes for `AgentBridgeService` and the browser runtime, followed by known limitations and frequent questions.
+
 ## Troubleshooting
 
 **`ActAsync` fails with `ambiguous label ... matched 2 components`**

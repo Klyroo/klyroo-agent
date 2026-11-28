@@ -1,5 +1,7 @@
 # Klyroo.Agent documentation
 
+The documentation follows the [Diátaxis](https://diataxis.fr/) structure: a tutorial to wire your first agent-operated form, how-to guides for approval policies and LLM tools, reference pages for APIs and platforms, and an explanation of the bridge model.
+
 ## Tutorial
 
 - [Getting started](getting-started.md): install the packages, register the bridge and let an agent edit a form, first from a console app and then from a Blazor component.

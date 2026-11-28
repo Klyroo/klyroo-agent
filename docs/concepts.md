@@ -1,5 +1,7 @@
 # Concepts
 
+How `Klyroo.Agent` turns controllers into structured snapshots, queries and policy-checked actions, how values and secrets are handled, and how the .NET bridge relates to the browser runtime.
+
 ## The model
 
 An agent needs three things from a UI: to know what is there, to know what it can choose, and a way to change it.

@@ -1,16 +1,18 @@
 # Platforms
 
+Where `Klyroo.Agent.Core`, `Klyroo.Agent` and `Klyroo.Agent.AI` run, what their project files declare, and how render modes, .NET MAUI, NativeAOT and the browser runtime behave.
+
 ## What the csproj files declare
 
-| Property | `Klyroo.Agent.Core` | `Klyroo.Agent` |
-| :--- | :--- | :--- |
-| Target framework | `net10.0` | `net10.0` |
-| `IsAotCompatible` | `true` | not set |
-| `IsTrimmable` | `true` | `true` |
-| `SupportedPlatform` | none declared | `browser`, `ios`, `android`, `maccatalyst`, `windows` |
-| Dependencies | none | `Microsoft.AspNetCore.Components.Web`, `Microsoft.Extensions.Logging.Abstractions`, `Klyroo.Agent.Core`, `Klyroo.Form.Core`, `Klyroo.Dashboard.Core`, `Klyroo.Spreadsheet.Core` |
+| Property | `Klyroo.Agent.Core` | `Klyroo.Agent` | `Klyroo.Agent.AI` |
+| :--- | :--- | :--- | :--- |
+| Target framework | `net10.0` | `net10.0` | `net10.0` |
+| `IsAotCompatible` | `true` | not set | not set |
+| `IsTrimmable` | `true` | `true` | not set |
+| `SupportedPlatform` | none declared | `browser`, `ios`, `android`, `maccatalyst`, `windows` | none declared |
+| Dependencies | none | `Microsoft.AspNetCore.Components.Web`, `Microsoft.Extensions.Logging.Abstractions`, `Klyroo.Agent.Core`, `Klyroo.Form.Core`, `Klyroo.Dashboard.Core`, `Klyroo.Spreadsheet.Core` | `Klyroo.Agent`, `Microsoft.Extensions.AI.Abstractions` |
 
-Both projects build with warnings as errors, so the trimming and AOT analyzers that apply to them are clean.
+All three projects build with warnings as errors, so the trimming and AOT analyzers that apply to them are clean.
 
 ## Blazor render modes
 
