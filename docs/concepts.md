@@ -83,7 +83,7 @@ until you decide how it is approved. The library never opens a dialog, it only a
 
 ## Values and arguments
 
-Everything the bridge reports or accepts has a type; no public member is an `object`.
+Everything the bridge reports or accepts has a type; no public member is an `object`. `AgentValue`, `AgentRecord` and `AgentToolResult` are C# 15 `closed` hierarchies (`public closed record`), so consumers can match every subtype in an exhaustive `switch` expression without a fallback discard arm.
 
 - **What the bridge reports** is an `AgentValue`: `AgentTextValue`, `AgentNumberValue` (the digits as the component reports them,
   so a 64-bit integer or a 28-digit decimal is not rounded; `Approximate` and `Exact` convert it), `AgentBooleanValue`,

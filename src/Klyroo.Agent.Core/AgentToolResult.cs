@@ -4,7 +4,7 @@ namespace Klyroo.Agent;
 /// What <c>AgentBridgeService.InvokeToolAsync</c> returns: one of <see cref="AgentSnapshotResult"/>,
 /// <see cref="AgentQueryResult"/>, <see cref="AgentActResult"/> or <see cref="AgentToolError"/>. Match on the subtype.
 /// </summary>
-public abstract record AgentToolResult;
+public closed record AgentToolResult;
 
 /// <summary>The result of the <c>snapshot</c> tool.</summary>
 /// <param name="Components">The registered components, as <c>AgentBridgeService.Snapshot</c> returns them.</param>

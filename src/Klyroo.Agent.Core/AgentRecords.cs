@@ -13,7 +13,7 @@ namespace Klyroo.Agent;
 [JsonDerivedType(typeof(AgentColumnRecord))]
 [JsonDerivedType(typeof(AgentHeaderRecord))]
 [JsonDerivedType(typeof(AgentQuestionRecord))]
-public abstract record AgentRecord;
+public closed record AgentRecord;
 
 /// <summary>A data row of a spreadsheet import, from the <c>rows</c> collection.</summary>
 /// <param name="RowNumber">The number the user sees for the row in the file.</param>

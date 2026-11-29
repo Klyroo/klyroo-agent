@@ -6,7 +6,7 @@ Where `Klyroo.Agent.Core`, `Klyroo.Agent` and `Klyroo.Agent.AI` run, what their 
 
 | Property | `Klyroo.Agent.Core` | `Klyroo.Agent` | `Klyroo.Agent.AI` |
 | :--- | :--- | :--- | :--- |
-| Target framework | `net10.0` | `net10.0` | `net10.0` |
+| Target framework | `net11.0` | `net11.0` | `net11.0` |
 | `IsAotCompatible` | `true` | not set | not set |
 | `IsTrimmable` | `true` | `true` | not set |
 | `SupportedPlatform` | none declared | `browser`, `ios`, `android`, `maccatalyst`, `windows` | none declared |

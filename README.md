@@ -38,12 +38,12 @@ in a console app.
 
 To use the library in an app:
 
-- **The .NET 10 SDK**, and an app that targets `net10.0`. The packages are prereleases, so every `dotnet add package` command needs `--prerelease`.
+- **The .NET 11 SDK**, and an app that targets `net11.0`. The packages are prereleases, so every `dotnet add package` command needs `--prerelease`.
 - **The controllers you expose**: `Klyroo.Agent` references the `Klyroo.Form.Core`, `Klyroo.Dashboard.Core` and `Klyroo.Spreadsheet.Core` packages, so the bridge works with any app that builds a `FormController<TModel>` (or a `DynamicFormController`), a `DashboardController` or a `SpreadsheetImporter<TRow>`, rendered or not. Register it with `AddKlyrooAgent()`.
 - **An AI host that calls your code**: the bridge exposes `snapshot`, `query` and `act` as methods and tool definitions; your MCP server, chat endpoint or tool loop calls them. The library does not call a model itself.
 - **For the browser runtime** (`klyroo-agent.js`): a browser with ES modules, the static web assets of the app served (`MapStaticAssets` or `UseStaticFiles`), and, for `registerWebMcp`, a browser that exposes the WebMCP `modelContext` API, which is still experimental.
 
-To build this repository you need the .NET 10 SDK (a newer SDK works too, see `global.json`) and clones of `klyroo-dashboard`, `klyroo-form` and `klyroo-spreadsheet` in the same parent folder: some projects reference them by relative path (`../klyroo-dashboard/...`). See [Contributing](https://github.com/klyroo/klyroo-agent/blob/main/CONTRIBUTING.md).
+To build this repository you need the .NET 11 SDK (a newer SDK works too, see `global.json`) and clones of `klyroo-dashboard`, `klyroo-form` and `klyroo-spreadsheet` in the same parent folder: some projects reference them by relative path (`../klyroo-dashboard/...`). See [Contributing](https://github.com/klyroo/klyroo-agent/blob/main/CONTRIBUTING.md).
 
 ## Installation
 
@@ -130,7 +130,7 @@ In a Blazor component, inject the scoped service instead of creating one, as sho
 
 ## Compatibility
 
-- .NET 10 SDK.
+- .NET 11 SDK.
 - `Klyroo.Agent.Core` declares `IsAotCompatible` and `IsTrimmable`, so it works in NativeAOT and trimmed apps.
 - `Klyroo.Agent` declares `IsTrimmable` and the supported platforms `browser`, `ios`, `android`, `maccatalyst` and `windows`. It does not declare `IsAotCompatible`.
 - `AgentBridgeService` has no dependency on a render mode: it works in Static SSR, Interactive Server, WebAssembly, Auto, .NET MAUI Blazor Hybrid and non-UI hosts.

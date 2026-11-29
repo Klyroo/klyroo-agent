@@ -13,7 +13,7 @@ namespace Klyroo.Agent;
 /// through the <see cref="AgentValue"/> type, as a property or with <c>Serialize&lt;AgentValue&gt;</c>, so the converter of this type is the one used.
 /// </summary>
 [JsonConverter(typeof(AgentValueJsonConverter))]
-public abstract record AgentValue
+public closed record AgentValue
 {
     /// <summary>Creates a text value.</summary>
     /// <param name="text">The text.</param>

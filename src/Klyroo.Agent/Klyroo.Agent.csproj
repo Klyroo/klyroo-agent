@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>Klyroo.Agent</RootNamespace>
     <PackageId>Klyroo.Agent</PackageId>
     <PackageTags>klyroo;blazor;ai;agents;tools;mcp;webmcp</PackageTags>
@@ -10,7 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <ProjectReference Include="..\Klyroo.Agent.Core\Klyroo.Agent.Core.csproj" />
     <ProjectReference Include="..\..\..\klyroo-form\src\Klyroo.Form.Core\Klyroo.Form.Core.csproj" />
     <ProjectReference Include="..\..\..\klyroo-dashboard\src\Klyroo.Dashboard.Core\Klyroo.Dashboard.Core.csproj" />

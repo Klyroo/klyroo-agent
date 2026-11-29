@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>Klyroo.Agent.AI</RootNamespace>
     <PackageId>Klyroo.Agent.AI</PackageId>
     <PackageTags>klyroo;blazor;ai;agents;tools;microsoft-extensions-ai;aifunction;function-calling</PackageTags>
