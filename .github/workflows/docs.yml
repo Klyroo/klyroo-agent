@@ -1,6 +1,6 @@
 name: Docs
 
-# Publishes the documentation site at https://klyroo.github.io/klyroo-agent/ from README.md and docs/ (settings in docs/site.yml).
+# Publishes the documentation site at https://agent.klyroo.xyz/ from README.md and docs/ (settings in docs/site.yml).
 # The build is in klyroo-stack (docs-site/), shared by every library: see its README.
 
 on:

@@ -1,4 +1,4 @@
-# Settings of the documentation site of Klyroo.Agent, published at https://klyroo.github.io/klyroo-agent/ by .github/workflows/docs.yml.
+# Settings of the documentation site of Klyroo.Agent, published at https://agent.klyroo.xyz/ by .github/workflows/docs.yml.
 # Every setting is optional. The site reads README.md (home page) and docs/*.md (pages) as they are, with no front matter: a page title is its first # heading,
 # a description its first paragraph. This file only adds what the Markdown cannot say. Preview it with the command in the CONTRIBUTING.md of klyroo-stack.
 
