@@ -59,6 +59,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Steps on a component that is not displayed, such as a hidden conditional field, are refused.
 - An exception thrown by an `Observe` callback escaped `ActAsync` after the step was applied, ending the run and skipping the other subscribers. It is now ignored.
 
+## [0.1.0-preview.2]
+
+### Changed
+
+- Dedicated 256x256 NuGet package icon (`#6366f1` Klyroo.Agent indigo accent) and `.NET 10` + `.NET 11` multi-targeting (`net10.0;net11.0`).
+
 ## [0.1.0-preview.1] - 2026-11-24
 
 ### Added
