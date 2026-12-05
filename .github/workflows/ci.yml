@@ -81,6 +81,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Check browser runtime copies match
+        run: |
+          if ! cmp packages/agent/index.js src/Klyroo.Agent/wwwroot/klyroo-agent.js; then
+            echo "::error::packages/agent/index.js and src/Klyroo.Agent/wwwroot/klyroo-agent.js differ. Copy packages/agent/index.js to src/Klyroo.Agent/wwwroot/klyroo-agent.js."
+            exit 1
+          fi
       - name: Browser runtime tests
         run: node --test packages/agent/test/act.test.mjs
       - name: NativeAOT and trimming analyzers on the .Core libraries
