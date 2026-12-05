@@ -131,4 +131,23 @@ public sealed class BridgeActionRulesTests
         registration.Dispose();
         Assert.Empty(agent.Snapshot());
     }
+
+    [Fact]
+    public void Snapshot_returns_at_most_100_components_in_registration_order()
+    {
+        var agent = new AgentBridgeService();
+        var form = new DynamicFormController(new DynamicFormSchema
+        {
+            FormKey = "large",
+            Fields = Enumerable.Range(1, 105)
+                .Select(i => new DynamicFieldSchema { Key = $"f{i}", Label = $"Field {i}" })
+                .ToList(),
+        });
+        agent.RegisterForm(form);
+
+        var snapshot = agent.Snapshot();
+
+        Assert.Equal(100, snapshot.Count);
+        Assert.Equal(Enumerable.Range(1, 100).Select(i => $"Field {i}"), snapshot.Select(c => c.Label));
+    }
 }
