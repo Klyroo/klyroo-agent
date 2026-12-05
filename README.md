@@ -21,7 +21,7 @@ Adding an AI assistant to a Blazor app usually means writing a tool for every sc
 
 - **Three tools cover every registered screen.** `snapshot`, `query` and `act` work on any form, dashboard or spreadsheet import you register, and `AsAIFunctions()` from `Klyroo.Agent.AI` hands them to any `IChatClient`, so a new page needs one register call instead of a new tool schema.
 - **The assistant edits the page the user is looking at.** `AgentBridgeService` is scoped, so in a Blazor Server circuit the chat component and the page share one instance, and a field the assistant sets reaches the screen through the `Changed` event of its controller.
-- **Consequential steps wait for a person.** A form `submit` or `reset` and a spreadsheet `submit` or `clearFile` are refused until an `AllowPolicy` decides, and by default `Klyroo.Agent.AI` routes them through `act_with_approval`, which a `FunctionInvokingChatClient` returns to your code as an approval request instead of running it.
+- **Consequential steps wait for a person.** A form `submit` or `reset` and a spreadsheet `submit` or `clearFile` are refused by default until an `AllowPolicy` decides (`confirmSubmit: false` turns this off for a form), and by default `Klyroo.Agent.AI` routes them through `act_with_approval`, which a `FunctionInvokingChatClient` returns to your code as an approval request instead of running it.
 - **Values go through the form's own rules.** `setValue` on a form field is read by the codec of that field in `Klyroo.Form`, so an option that does not exist or a number out of range fails the step with the reason and leaves the form untouched.
 - **Failures come back as text the model can act on.** A refused or failed step returns `Ok = false` with a message that names the step, the component and the reason, and the text of an exception goes to `AgentBridgeService.Logger` instead of the prompt, where it could leak a path or a connection string.
 - **Secrets stay out of the conversation.** Password and one-time-code fields read as `[redacted]` in every snapshot, result and observed change, and the model cannot write them unless you name them in `allowSensitiveWrites`.
@@ -194,7 +194,7 @@ Klyroo.Agent is built in the open, and a contribution of any size helps, from a 
 
 [CONTRIBUTING.md](https://github.com/klyroo/klyroo-agent/blob/main/CONTRIBUTING.md) walks you from a fresh clone to an open pull request, with a map of the code. Please follow the [code of conduct](https://github.com/klyroo/klyroo-agent/blob/main/CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](https://github.com/klyroo/klyroo-agent/blob/main/SECURITY.md).
 
-The [contributor graph](https://github.com/Klyroo/klyroo-agent/graphs/contributors) lists everyone who has helped build Klyroo.Agent, and new names appear below once a first pull request is merged:
+The [contributor graph](https://github.com/Klyroo/klyroo-agent/graphs/contributors) lists everyone who has helped build Klyroo.Agent.
 
 [![Contributors to Klyroo.Agent](https://contrib.rocks/image?repo=Klyroo/klyroo-agent)](https://github.com/Klyroo/klyroo-agent/graphs/contributors)
 

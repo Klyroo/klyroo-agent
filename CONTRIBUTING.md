@@ -13,9 +13,9 @@ You do not need to write C# to make a difference here, and none of these needs p
 | Improve the docs | `README.md` and `docs/` | Every page of [agent.klyroo.xyz](https://agent.klyroo.xyz/) links to its source with "Edit this page". A clearer sentence, a missing step or a fixed example all count. |
 | Add a test of the bridge | `tests/Klyroo.Agent.Tests` and `tests/Klyroo.Agent.AI.Tests` (xUnit v3) | A test that pins down a behavior the docs promise but no test checks is always welcome. The bridge is plain C#, so these tests need no browser. |
 | Try it with your own model | [Use the bridge with Microsoft.Extensions.AI](docs/guides.md#use-the-bridge-with-microsoftextensionsai) | A tool description or an error message that a real model misreads is a useful issue: quote the call and what the model did next. |
-| Help someone else | [Discussions](https://github.com/Klyroo/klyroo-agent/discussions) and open issues | Reproducing a reported bug, or answering a question you know the answer to, saves a maintainer an hour. |
+| Help someone else | [Discussions](https://github.com/Klyroo/klyroo-agent/discussions) and open issues | Reproducing a reported bug, or answering a question you know the answer to, saves a maintainer time. |
 
-For anything larger than a bug fix (a new action, a new kind of component, a change to the JSON a tool returns), open an issue or a discussion first so the design is agreed before you write code. That conversation is short, and it avoids a pull request that cannot be merged as written.
+For anything larger than a bug fix (a new action, a new kind of component, a change to the JSON a tool returns), open an issue or a discussion first so the design is agreed before you write code. That conversation avoids a pull request that cannot be merged as written.
 
 ## Your first pull request
 
@@ -23,7 +23,7 @@ For anything larger than a bug fix (a new action, a new kind of component, a cha
 
    ```bash
    mkdir klyroo && cd klyroo
-   for r in ui query table form dashboard display spreadsheet agent stack; do
+   for r in ui query table form dashboard display spreadsheet agent hotkey stack; do
      git clone https://github.com/klyroo/klyroo-$r.git
    done
    cd klyroo-agent
@@ -54,6 +54,7 @@ flowchart LR
     SC["Klyroo.Spreadsheet.Core<br/>(klyroo-spreadsheet)"] --> A
     A --> AI["Klyroo.Agent.AI<br/>AIFunction wrappers"]
     MEAI["Microsoft.Extensions.AI.Abstractions<br/>(NuGet)"] --> AI
+    ACW["Microsoft.AspNetCore.Components.Web<br/>(NuGet)"] --> A
     JS["packages/agent/index.js<br/>browser runtime source"] -. "same file" .-> A
 ```
 
@@ -116,7 +117,7 @@ A few rules keep the README and the site in agreement:
 - The site does not render raw HTML, so write plain Markdown.
 - The home page reads the `Features` list, the `Packages` table and the `Klyroo ecosystem` table of the README: keep their headings and their shape.
 - A line made only of linked images (the badges, the screenshot, the contributors) is shown on GitHub and left out of the site, which has its own header and demonstration.
-- Images in the README use absolute `https://raw.githubusercontent.com/...` addresses: the site does not serve files from the repository.
+- Images use absolute `https://` addresses, and an image stored in the repository is linked through `https://raw.githubusercontent.com/...`: the site does not serve files from the repository.
 
 Preview it from the folder that holds this repository, `klyroo-stack` and `klyroo-ui`:
 
@@ -158,17 +159,18 @@ A maintainer reviews every pull request. Expect questions about the public API, 
 
 ## Versioning and releases
 
-Klyroo.Agent follows [Semantic Versioning](https://semver.org/). While the version is `0.x`, minor versions may contain breaking changes, always listed in the changelog. The version lives in `build/Version.props` (`VersionPrefix` / `VersionSuffix`) and is the same in the nine Klyroo repositories, which release together. Maintainers release by bumping it in each of them, moving the `Unreleased` changelog entries under the new version, and running `build/tag-release.sh` from klyroo-stack: it checks that every repository is clean, on an up-to-date `main`, at that version and with a changelog section for it, then `--tag` creates the `v<version>` tags without pushing them. Pushing the tags starts the release workflows. Each one waits for the same tag in the sibling repositories and builds them at that tag, checks that the tag matches the version, builds, tests, packs, and waits for approval before publishing to NuGet and creating the GitHub Release. `@klyroo/agent` is not published to npm.
+Klyroo.Agent follows [Semantic Versioning](https://semver.org/). While the version is `0.x`, minor versions may contain breaking changes, always listed in the changelog. The version lives in `build/Version.props` (`VersionPrefix` / `VersionSuffix`) and is the same in the ten Klyroo repositories, which release together. Maintainers release by bumping it in each of them, moving the `Unreleased` changelog entries under the new version, and running `build/tag-release.sh` from klyroo-stack: it checks that every repository is clean, on an up-to-date `main`, at that version and with a changelog section for it, then `--tag` creates the `v<version>` tags without pushing them. Pushing the tags starts the release workflows. Each one waits for the same tag in the sibling repositories and builds them at that tag, checks that the tag matches the version, builds, tests, packs, and waits for approval before publishing to NuGet and creating the GitHub Release. `@klyroo/agent` is not published to npm.
 
 ## Issues
 
 - **Bug**: use the bug template, with the package version, the render mode or platform, and a minimal reproduction.
 - **Feature**: use the feature template and describe the problem before the solution.
+- **Documentation**: use the documentation template, with the page and what is wrong or missing.
 - **Security**: never in a public issue; follow [SECURITY.md](./SECURITY.md).
 - **Question**: use [GitHub Discussions](https://github.com/Klyroo/klyroo-agent/discussions).
 
 ## Recognition
 
-Every contributor appears in the contributors section of the README and in the [contributor graph](https://github.com/Klyroo/klyroo-agent/graphs/contributors) of the repository once their first pull request is merged.
+Once your first pull request is merged, your name appears in the [contributor graph](https://github.com/Klyroo/klyroo-agent/graphs/contributors) of the repository, and in the contributors image of the README the next time contrib.rocks refreshes it.
 
 By contributing you agree that your contribution is licensed under the [MIT License](./LICENSE) and that you follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
