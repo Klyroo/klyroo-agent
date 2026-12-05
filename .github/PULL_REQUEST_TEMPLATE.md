@@ -1,3 +1,5 @@
+<!-- First pull request here? Welcome, and thank you. CONTRIBUTING.md explains each item below. If one does not apply, leave it unchecked and say why. A draft pull request is fine for early feedback. -->
+
 ## What and why
 
 <!-- What does this pull request change, and why? Link the issue: "Closes #123". -->

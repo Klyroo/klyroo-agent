@@ -1,0 +1,25 @@
+name: Documentation
+description: A page of the documentation is wrong, unclear or missing something.
+labels: [documentation, triage]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The address on agent.klyroo.xyz, or the file in the repository.
+      placeholder: https://agent.klyroo.xyz/guides/#require-approval-before-consequential-actions
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing?
+      description: Quote the sentence or the example, and say what you expected to find.
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to open a pull request for this myself.

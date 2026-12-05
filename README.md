@@ -4,12 +4,42 @@ A semantic bridge that lets AI agents read and operate Klyroo forms, dashboards 
 
 [![CI](https://github.com/klyroo/klyroo-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/klyroo/klyroo-agent/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/Klyroo.Agent.svg)](https://www.nuget.org/packages/Klyroo.Agent)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/klyroo/klyroo-agent/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/klyroo/klyroo-agent/blob/main/LICENSE) [![Docs](https://img.shields.io/badge/docs-agent.klyroo.xyz-6366f1)](https://agent.klyroo.xyz/) [![Good first issues](https://img.shields.io/github/issues/Klyroo/klyroo-agent/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Klyroo/klyroo-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+
+[![The Klyroo.Agent playground: a console where you type the JSON a model would send to the snapshot, query and act tools and read what the bridge returns for a live signup wizard, the target and confirmation policy knobs on the left and the C# code on the right](https://raw.githubusercontent.com/Klyroo/klyroo-agent/main/.github/assets/playground-light.png)](https://klyroo.xyz/playground/agent/)
+
+**[Documentation](https://agent.klyroo.xyz/)** · **[Open the playground](https://klyroo.xyz/playground/agent/)** · [Getting started](docs/getting-started.md) · [Guides](docs/guides.md) · [Contributing](CONTRIBUTING.md)
 
 An agent that drives a UI through CSS selectors breaks whenever the markup changes. Klyroo.Agent skips the markup:
 you register the controllers behind your UI, and the agent works with their labels, values and named actions. The
 bridge is plain C# with no JavaScript interop, so it behaves the same in every Blazor render mode, in .NET MAUI and
 in a console app.
+
+## Why Klyroo.Agent
+
+Adding an AI assistant to a Blazor app usually means writing a tool for every screen and then guarding each one by hand; with Klyroo.Agent you register the controllers your pages already have and the tools and guards come with them:
+
+- **Three tools cover every registered screen.** `snapshot`, `query` and `act` work on any form, dashboard or spreadsheet import you register, and `AsAIFunctions()` from `Klyroo.Agent.AI` hands them to any `IChatClient`, so a new page needs one register call instead of a new tool schema.
+- **The assistant edits the page the user is looking at.** `AgentBridgeService` is scoped, so in a Blazor Server circuit the chat component and the page share one instance, and a field the assistant sets reaches the screen through the `Changed` event of its controller.
+- **Consequential steps wait for a person.** A form `submit` or `reset` and a spreadsheet `submit` or `clearFile` are refused until an `AllowPolicy` decides, and by default `Klyroo.Agent.AI` routes them through `act_with_approval`, which a `FunctionInvokingChatClient` returns to your code as an approval request instead of running it.
+- **Values go through the form's own rules.** `setValue` on a form field is read by the codec of that field in `Klyroo.Form`, so an option that does not exist or a number out of range fails the step with the reason and leaves the form untouched.
+- **Failures come back as text the model can act on.** A refused or failed step returns `Ok = false` with a message that names the step, the component and the reason, and the text of an exception goes to `AgentBridgeService.Logger` instead of the prompt, where it could leak a path or a connection string.
+- **Secrets stay out of the conversation.** Password and one-time-code fields read as `[redacted]` in every snapshot, result and observed change, and the model cannot write them unless you name them in `allowSensitiveWrites`.
+
+The [playground](https://klyroo.xyz/playground/agent/) is a simulation with no model and no network: type the JSON a model would send to `snapshot`, `query` or `act`, and read what `AgentBridgeService` returns for a live signup wizard, spreadsheet import or dashboard, refusals included, under a confirmation policy you choose.
+
+## What you can build
+
+| You want | Start with |
+| :--- | :--- |
+| A chat box whose assistant fills in the form the user is looking at | [Add an in-page chat in the same Blazor circuit](docs/guides.md#add-an-in-page-chat-in-the-same-blazor-circuit) |
+| Tools for any `IChatClient`, with a human decision before a submit | [Use the bridge with Microsoft.Extensions.AI](docs/guides.md#use-the-bridge-with-microsoftextensionsai) |
+| An MCP server or your own tool loop over the same three tools | [Expose the operations as LLM tools](docs/guides.md#expose-the-operations-as-llm-tools) |
+| An assistant that may fill a form but never submit it on its own | [Require approval before consequential actions](docs/guides.md#require-approval-before-consequential-actions) |
+| An onboarding wizard an agent walks through step by step | [Drive a multi-step wizard](docs/guides.md#drive-a-multi-step-wizard) |
+| An assistant that changes dashboard filters and views on request | [Control a dashboard](docs/guides.md#control-a-dashboard) |
+| An agent that maps columns and fixes rows of an uploaded CSV file | [Import a spreadsheet through the agent](docs/guides.md#import-a-spreadsheet-through-the-agent) |
+| An audit trail of every change the assistant made | [Log what the agent changed](docs/guides.md#log-what-the-agent-changed) |
 
 ## Features
 
@@ -38,7 +68,7 @@ in a console app.
 
 To use the library in an app:
 
-- **The .NET 11 SDK**, and an app that targets `net11.0`. The packages are prereleases, so every `dotnet add package` command needs `--prerelease`.
+- **The .NET 10 or .NET 11 SDK**, and an app that targets `net10.0` or `net11.0`. The packages are prereleases, so every `dotnet add package` command needs `--prerelease`.
 - **The controllers you expose**: `Klyroo.Agent` references the `Klyroo.Form.Core`, `Klyroo.Dashboard.Core` and `Klyroo.Spreadsheet.Core` packages, so the bridge works with any app that builds a `FormController<TModel>` (or a `DynamicFormController`), a `DashboardController` or a `SpreadsheetImporter<TRow>`, rendered or not. Register it with `AddKlyrooAgent()`.
 - **An AI host that calls your code**: the bridge exposes `snapshot`, `query` and `act` as methods and tool definitions; your MCP server, chat endpoint or tool loop calls them. The library does not call a model itself.
 - **For the browser runtime** (`klyroo-agent.js`): a browser with ES modules, the static web assets of the app served (`MapStaticAssets` or `UseStaticFiles`), and, for `registerWebMcp`, a browser that exposes the WebMCP `modelContext` API, which is still experimental.
@@ -130,7 +160,7 @@ In a Blazor component, inject the scoped service instead of creating one, as sho
 
 ## Compatibility
 
-- .NET 11 SDK.
+- .NET 10 and .NET 11: the packages target `net10.0` and `net11.0`, and building this repository needs the .NET 11 SDK (`global.json`).
 - `Klyroo.Agent.Core` declares `IsAotCompatible` and `IsTrimmable`, so it works in NativeAOT and trimmed apps.
 - `Klyroo.Agent` declares `IsTrimmable` and the supported platforms `browser`, `ios`, `android`, `maccatalyst` and `windows`. It does not declare `IsAotCompatible`.
 - `AgentBridgeService` has no dependency on a render mode: it works in Static SSR, Interactive Server, WebAssembly, Auto, .NET MAUI Blazor Hybrid and non-UI hosts.
@@ -155,8 +185,18 @@ Klyroo is a family of independent .NET libraries that compose. Each one has its 
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](https://github.com/klyroo/klyroo-agent/blob/main/CONTRIBUTING.md) before opening a pull request, and follow the
-[code of conduct](https://github.com/klyroo/klyroo-agent/blob/main/CODE_OF_CONDUCT.md). Report security issues privately as described in [SECURITY.md](https://github.com/klyroo/klyroo-agent/blob/main/SECURITY.md).
+Klyroo.Agent is built in the open, and a contribution of any size helps, from a typo in a guide to a new action on a component. A few places to start:
+
+- **Pick a [good first issue](https://github.com/Klyroo/klyroo-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22).** Each one names the files to touch and how to check the result, and you can ask questions on the issue itself.
+- **Pin down a documented behavior of the browser runtime.** The tests in `packages/agent/test/act.test.mjs` cover `act` and its policies, but nothing yet checks `registerWebMcp` or the caps of `snapshot` (100 elements) and `query` (50 matches). One test, run with `node --test` and no dependencies, is a complete pull request.
+- **Improve the documentation.** Every page of [agent.klyroo.xyz](https://agent.klyroo.xyz/) has an "Edit this page" link to its Markdown file in `docs/`.
+- **Report what surprised you.** A bug report with a minimal reproduction, or a question in [Discussions](https://github.com/Klyroo/klyroo-agent/discussions), shows us where the library or its docs fall short.
+
+[CONTRIBUTING.md](https://github.com/klyroo/klyroo-agent/blob/main/CONTRIBUTING.md) walks you from a fresh clone to an open pull request, with a map of the code. Please follow the [code of conduct](https://github.com/klyroo/klyroo-agent/blob/main/CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](https://github.com/klyroo/klyroo-agent/blob/main/SECURITY.md).
+
+The [contributor graph](https://github.com/Klyroo/klyroo-agent/graphs/contributors) lists everyone who has helped build Klyroo.Agent, and new names appear below once a first pull request is merged:
+
+[![Contributors to Klyroo.Agent](https://contrib.rocks/image?repo=Klyroo/klyroo-agent)](https://github.com/Klyroo/klyroo-agent/graphs/contributors)
 
 ## License
 
