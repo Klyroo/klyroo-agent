@@ -47,9 +47,11 @@ first check that fails:
 2. **Check state.** A component whose disabled check returns true rejects the step. The form engine itself writes to a disabled
    field when asked, so this check is what keeps an agent out of it.
 3. **Check the action.** The action name must be in the component's action list.
-4. **Ask the policy.** A step that needs confirmation is refused when neither `AllowPolicy` nor an `allow` callback is
-   set. Otherwise the `allow` callback passed to the call runs first, then `AllowPolicy`, and either returning `false`
-   refuses the step. The per-call gate goes first so that a step it refuses never prompts the person `AllowPolicy` asks.
+4. **Ask the policy.** A step that needs confirmation is refused when neither `AllowPolicy`, `AllowPolicyAsync` nor an `allow`
+   callback is set. Otherwise the `allow` callback passed to the call runs first, then `AllowPolicy`, then `AllowPolicyAsync`, and
+   any of them returning `false` refuses the step. The per-call gate goes first so that a step it refuses never prompts the person
+   a policy asks. `AllowPolicyAsync` also receives the cancellation token of the run, so a dialog still waiting for an answer is
+   cancelled with the chat turn.
 5. **Run it.** The action calls the controller. An action that returns `false`, or refuses its argument with a reason
    (a select value that is not an option, a row number the file does not have), fails the step and the message says why.
 6. **Report it.** The new value is stored in `AgentActResult.Values`, the step is added to `Steps`, and one

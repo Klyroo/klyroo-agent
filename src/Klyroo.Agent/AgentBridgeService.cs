@@ -108,6 +108,20 @@ public sealed partial class AgentBridgeService
     public Func<AgentActStep, bool, Task<bool>>? AllowPolicy { get; set; }
 
     /// <summary>
+    /// The same gate as <see cref="AllowPolicy"/>, with the cancellation token of the run, so a confirmation the policy is waiting
+    /// for (a dialog the user has not answered) is cancelled when the chat turn is: when the user stops the chat or leaves the page.
+    /// </summary>
+    /// <remarks>
+    /// It is called after <see cref="AllowPolicy"/> when both are set, and a step runs only when both allow it; set one of them.
+    /// Like <see cref="AllowPolicy"/>, it counts as the policy that steps needing confirmation require. The token is the one passed to
+    /// <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}}, CancellationToken)"/> or
+    /// <see cref="InvokeToolAsync(string, System.Text.Json.JsonElement, Func{AgentActStep, bool, Task{bool}}, CancellationToken)"/>, which the functions
+    /// of <c>Klyroo.Agent.AI</c> receive from the chat client; it is <see cref="CancellationToken.None"/> for the overloads without a token.
+    /// Example: <c>agent.AllowPolicyAsync = async (step, confirm, token) =&gt; !confirm || await dialog.AskAsync(step, token);</c>.
+    /// </remarks>
+    public Func<AgentActStep, bool, CancellationToken, Task<bool>>? AllowPolicyAsync { get; set; }
+
+    /// <summary>
     /// Subscribes to the changes made through <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}})"/>. The callback runs synchronously after each
     /// successful step. Changes a user makes directly in the UI are not reported. An exception thrown by the callback
     /// is ignored: the step is already applied, so the run goes on and the other subscribers are still called.
@@ -438,7 +452,7 @@ public sealed partial class AgentBridgeService
             }
 
             var needsConfirmation = target.NeedsConfirmation(step.Action);
-            if (needsConfirmation && AllowPolicy is null && allow is null)
+            if (needsConfirmation && AllowPolicy is null && AllowPolicyAsync is null && allow is null)
             {
                 return new AgentActResult(false, outcomes, values, $"Step {i + 1}: action \"{step.Action}\" on \"{target.Label}\" needs confirmation and no AllowPolicy is set.");
             }
@@ -449,6 +463,10 @@ public sealed partial class AgentBridgeService
                 return new AgentActResult(false, outcomes, values, $"Step {i + 1}: action \"{step.Action}\" on \"{target.Label}\" was refused by caller policy.");
             }
             if (AllowPolicy is not null && !await AllowPolicy(step, needsConfirmation))
+            {
+                return new AgentActResult(false, outcomes, values, $"Step {i + 1}: action \"{step.Action}\" on \"{target.Label}\" was refused by policy.");
+            }
+            if (AllowPolicyAsync is not null && !await AllowPolicyAsync(step, needsConfirmation, cancellationToken))
             {
                 return new AgentActResult(false, outcomes, values, $"Step {i + 1}: action \"{step.Action}\" on \"{target.Label}\" was refused by policy.");
             }

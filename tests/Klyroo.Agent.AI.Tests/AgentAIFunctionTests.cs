@@ -365,4 +365,27 @@ public sealed class AgentAIFunctionTests
         Assert.Equal(0, setup.Submits);
         Assert.Null(setup.Form.GetValue("reason"));
     }
+
+    [Fact]
+    public async Task The_token_of_the_chat_turn_reaches_AllowPolicyAsync_and_cancels_a_pending_approval()
+    {
+        var setup = WithCountedSubmit();
+        var functions = setup.Bridge.AsAIFunctions(new AgentAIFunctionOptions { Confirmation = AgentConfirmationMode.UseBridgePolicy });
+        using var cts = new CancellationTokenSource();
+        var asked = new TaskCompletionSource();
+        setup.Bridge.AllowPolicyAsync = async (_, confirm, token) =>
+        {
+            if (!confirm) return true;
+            asked.SetResult();
+            await Task.Delay(Timeout.Infinite, token);
+            return true;
+        };
+
+        var call = Function(functions, "act").Run(Args("""{ "steps": [ { "ref": "Refund", "action": "submit" } ] }"""), cts.Token).AsTask();
+        await asked.Task.WaitAsync(TestContext.Current.CancellationToken);
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        Assert.Equal(0, setup.Submits);
+    }
 }

@@ -270,7 +270,13 @@ step needs it. Instead it splits the work in two:
 
 If your own code already decides, for example an `AllowPolicy` that asks the user in your UI, ask for three functions
 only: `agent.AsAIFunctions(new AgentAIFunctionOptions { Confirmation = AgentConfirmationMode.UseBridgePolicy })`.
-`act` then passes every step to `AllowPolicy`, and refuses flagged steps while it is `null`.
+`act` then passes every step to `AllowPolicy`, and refuses flagged steps while it is `null`. To ask the user in your UI, prefer
+`AllowPolicyAsync`, which also receives the token of the chat turn: when the user stops the chat or leaves the page, the pending
+question is cancelled instead of waiting forever.
+
+```csharp
+agent.AllowPolicyAsync = async (step, confirm, token) => !confirm || await approvalDialog.AskAsync(step, token);
+```
 
 The functions return JSON. Malformed arguments return an object with an `error` field instead of throwing, and a
 rejected value (a select option that does not exist, a number out of range) comes back as `ok: false` with the reason,
