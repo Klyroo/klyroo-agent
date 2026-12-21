@@ -416,8 +416,8 @@ using var subscription = agent.Observe(change =>
 
 Password and one-time-code values reach the callback as `[redacted]`. Only changes made through `ActAsync` are
 reported, so edits a user types into the page do not appear. The callback runs synchronously inside `ActAsync`, so
-keep it fast. An exception it throws is ignored, so it cannot end the run or keep other subscribers from being
-called; catch and log inside the callback if you need to know about it.
+keep it fast. An exception it throws is logged to `Logger` as a warning, with the exception; it cannot end the run or keep
+other subscribers from being called.
 
 ## Use the browser runtime and WebMCP
 
