@@ -60,6 +60,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Steps on a component that is not displayed, such as a hidden conditional field, are refused.
 - An exception thrown by an `Observe` callback escaped `ActAsync` after the step was applied, ending the run and skipping the other subscribers. It is now ignored.
 - `klyroo-agent.js` read and wrote one-time codes, and a password once a "show password" button turned its input into `type="text"`. An element whose `autocomplete` holds `current-password`, `new-password` or `one-time-code` is now sensitive like a password input: `[redacted]` in snapshots and observed changes, and refused to `setValue` and `clear` unless it has `data-agent-allow-write`.
+- `klyroo-agent.js` `setValue` on a native `select` with a value that is not one of its options reported success, while the browser had cleared the selection. It now fails with `"x" is not an option of "Country"` and leaves the select as it was.
 - Once some rows of a spreadsheet import were accepted, or while a submit runs, the importer ignores a change to the column mapping, an answer to a question and an edit, discard or restore of an accepted row, but the bridge reported these steps as successful. They now fail with the reason (`rows of this file were already imported`, `row 2 was already imported and cannot change`) and change nothing.
 
 ## [0.1.0-preview.2]

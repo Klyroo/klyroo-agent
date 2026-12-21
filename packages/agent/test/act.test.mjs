@@ -394,3 +394,20 @@ test('one-time codes and passwords shown as text stay sensitive through their au
   assert.equal(otp.value, '123456');
   assert.equal((await agent.act({ steps: [{ ref: 'Email', action: 'setValue', args: ['grace@example.com'] }] })).ok, true);
 });
+
+test('setValue on a native select refuses a value that is not one of its options and changes nothing', async () => {
+  const select = new globalThis.HTMLSelectElement('select', { 'aria-label': 'Country' });
+  select.options = [{ value: 'fr', text: 'France' }, { value: 'de', text: 'Germany' }];
+  select.value = 'fr';
+  page.push(select);
+  const agent = createAgent();
+
+  const unknown = await agent.act({ steps: [{ ref: 'Country', action: 'setValue', args: ['atlantis'] }] });
+  assert.equal(unknown.ok, false);
+  assert.match(unknown.error, /"atlantis" is not an option of "Country"/);
+  assert.equal(select.value, 'fr');
+
+  const known = await agent.act({ steps: [{ ref: 'Country', action: 'setValue', args: ['de'] }] });
+  assert.equal(known.ok, true, known.error);
+  assert.equal(select.value, 'de');
+});

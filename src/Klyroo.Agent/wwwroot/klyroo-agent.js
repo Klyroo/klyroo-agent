@@ -451,6 +451,10 @@ export function createAgent({ allow = null, root = null } = {}) {
           await el.__klyPrimitive.api[step.action](...args);
         } else if (step.action === 'setValue') {
           const nextVal = args[0] ?? '';
+          // A native select silently drops a value it has no option for, which would report a change that did not happen.
+          if (el instanceof HTMLSelectElement && nextVal !== '' && ![...el.options].some((o) => o.value === String(nextVal))) {
+            return fail(`Step ${i + 1}: "${nextVal}" is not an option of "${name}" (${ref}). Use query with within to list the options.`);
+          }
           if ('value' in el) el.value = nextVal;
           // Never reflect sensitive values into the HTML attribute where DOM serialization or DevTools logs could leak them.
           if (!sensitive) el.setAttribute('value', String(nextVal));
