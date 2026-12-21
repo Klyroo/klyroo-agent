@@ -190,13 +190,28 @@ function needsConfirmation(el) {
   return el.hasAttribute('data-agent-confirm') || el.closest('[data-agent-confirm]') !== null;
 }
 
-function describeElement(el) {
+/** True for a button that submits a form when pressed: a submit button (the default type) with a form owner. */
+function isSubmitButton(el) {
+  return el.localName === 'button' && String(el.type ?? el.getAttribute('type') ?? '').toLowerCase() === 'submit' && el.form != null;
+}
+
+/**
+ * True when the agent must get a policy's approval before acting on the element: `data-agent-confirm`, or, while
+ * `confirmSubmit` is on (the default, like `RegisterForm(confirmSubmit: true)` in .NET), a button that submits a form,
+ * unless the button or an ancestor has `data-agent-no-confirm`.
+ */
+function confirmationRequired(el, confirmSubmit) {
+  if (needsConfirmation(el)) return true;
+  return confirmSubmit && isSubmitButton(el) && !el.hasAttribute('data-agent-no-confirm') && el.closest('[data-agent-no-confirm]') === null;
+}
+
+function describeElement(el, confirmSubmit = true) {
   const ref = assignRef(el);
   const sensitive = isSensitiveElement(el);
   const label = labelOf(el);
   const disabled = isDisabledElement(el);
   const offPage = isOffPageElement(el);
-  const confirmRequired = needsConfirmation(el);
+  const confirmRequired = confirmationRequired(el, confirmSubmit);
   const readOnly = isReadOnlyElement(el);
   return { ...describeKind(el, { ref, sensitive, label, disabled, offPage }), confirmRequired, readOnly };
 }
@@ -304,7 +319,9 @@ export const MAX_STEPS_PER_ACT = 50;
  * `root` (an element, or a function returning one) limits everything the agent sees and operates to that subtree:
  * snapshot, query and act use the same scope, so the agent cannot act on what it was not shown.
  */
-export function createAgent({ allow = null, root = null } = {}) {
+export function createAgent({ allow = null, root = null, confirmSubmit = true } = {}) {
+  const describe = (el) => describeElement(el, confirmSubmit);
+
   function scopeRoot(within = null) {
     const base = (typeof root === 'function' ? root() : root) ?? null;
     const registered = base instanceof Element ? base : null;
@@ -315,7 +332,7 @@ export function createAgent({ allow = null, root = null } = {}) {
   function snapshot({ within = null } = {}) {
     pruneRefs();
     const elements = discoverComponents(scopeRoot(within));
-    const items = elements.slice(0, 100).map(describeElement);
+    const items = elements.slice(0, 100).map(describe);
     if (elements.length > 100) {
       items.push({ more: elements.length - 100 });
     }
@@ -343,7 +360,7 @@ export function createAgent({ allow = null, root = null } = {}) {
         : allChoices;
       return [
         {
-          ...describeElement(target),
+          ...describe(target),
           items: filtered.slice(0, 50),
           more: Math.max(0, filtered.length - 50),
         },
@@ -352,7 +369,7 @@ export function createAgent({ allow = null, root = null } = {}) {
 
     const matches = [];
     for (const el of elements) {
-      const desc = describeElement(el);
+      const desc = describe(el);
       if (normKind && normalizeLabel(desc.component) !== normKind) continue;
       const choices = extractChoices(el);
       const matchingChoices = normText
@@ -423,12 +440,12 @@ export function createAgent({ allow = null, root = null } = {}) {
           return fail(`Step ${i + 1}: component "${name}" (${ref}) holds sensitive data and refuses agent writes.`);
         }
         // Only the actions the snapshot lists for this element can run.
-        const advertised = describeElement(el).actions ?? [];
+        const advertised = describe(el).actions ?? [];
         if (!advertised.includes(step.action)) {
           return fail(`Step ${i + 1}: action "${step.action}" is not supported by "${name}" (${ref}). Supported: ${advertised.join(', ') || 'none'}.`);
         }
 
-        const needsConfirm = needsConfirmation(el);
+        const needsConfirm = confirmationRequired(el, confirmSubmit);
         // A confirmation-required component is refused unless a policy decides about it.
         if (needsConfirm && !allow && !callAllow) {
           return fail(`Step ${i + 1}: action "${step.action}" on "${name}" (${ref}) needs confirmation and no allow policy is set.`);
@@ -483,7 +500,7 @@ export function createAgent({ allow = null, root = null } = {}) {
 
         const newValue = el.value ?? el.getAttribute('value') ?? null;
         emitObservedChange({
-          component: describeElement(el).component,
+          component: describe(el).component,
           ref,
           label: labelOf(el),
           key: 'value',

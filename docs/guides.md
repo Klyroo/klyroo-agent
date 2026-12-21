@@ -426,7 +426,7 @@ your controllers.
   import { createAgent } from '/_content/Klyroo.Agent/klyroo-agent.js';
 
   const agent = createAgent({
-    // Return false to refuse a step. step.confirm is true for elements marked data-agent-confirm.
+    // Return false to refuse a step. step.confirm is true for elements marked data-agent-confirm and for buttons that submit a form.
     allow: async (step) => !step.confirm || window.confirm(`Allow ${step.action} on ${step.ref}?`),
   });
 
@@ -438,7 +438,9 @@ your controllers.
 </script>
 ```
 
-Elements marked `data-agent-confirm` are refused unless `allow` is set and returns exactly `true`; `createAgent({ root })`
+Elements marked `data-agent-confirm`, and buttons that submit a form, are refused unless `allow` is set and returns exactly `true`.
+Mark a submit button that needs no confirmation (a search form) with `data-agent-no-confirm`, on it or on an ancestor, or turn the rule off with
+`createAgent({ confirmSubmit: false })`; `data-agent-confirm` still wins. `createAgent({ root })`
 limits the agent to one subtree; `act` also refuses readonly elements and actions the snapshot does not list; `act` also refuses disabled and hidden elements and
 returns `{ ok: false, error }` when an action throws. Mark a field with `data-agent-redact` to hide its value in snapshots and observed changes; password inputs,
 fields whose `autocomplete` is `current-password`, `new-password` or `one-time-code` (so a password shown as text stays hidden)

@@ -411,3 +411,66 @@ test('setValue on a native select refuses a value that is not one of its options
   assert.equal(known.ok, true, known.error);
   assert.equal(select.value, 'de');
 });
+
+function submitButton(label, attrs = {}, parent = null) {
+  const form = new FakeElement('form', {}, parent);
+  const el = button(label, attrs, form);
+  el.type = 'submit';
+  el.form = form;
+  return el;
+}
+
+test('pressing a button that submits a form needs confirmation by default, like a .NET form submit', async () => {
+  const send = submitButton('Send');
+  const agent = createAgent();
+  assert.equal(agent.snapshot().find((i) => i.label === 'Send').confirmRequired, true);
+
+  const refused = await agent.act({ steps: [{ ref: 'Send', action: 'press' }] });
+  assert.equal(refused.ok, false);
+  assert.match(refused.error, /needs confirmation/);
+  assert.equal(send.clicks, 0);
+
+  const seen = [];
+  const approved = await createAgent({ allow: (step) => { seen.push(step.confirm); return true; } })
+    .act({ steps: [{ ref: 'Send', action: 'press' }] });
+  assert.equal(approved.ok, true, approved.error);
+  assert.deepEqual(seen, [true]);
+  assert.equal(send.clicks, 1);
+});
+
+test('a plain button, or a submit button outside any form, needs no confirmation', async () => {
+  const plain = button('Preview');
+  plain.type = 'button';
+  plain.form = new FakeElement('form');
+  const orphan = button('Orphan');
+  orphan.type = 'submit';
+  orphan.form = null;
+  const result = await createAgent().act({ steps: [{ ref: 'Preview', action: 'press' }, { ref: 'Orphan', action: 'press' }] });
+  assert.equal(result.ok, true, result.error);
+  assert.equal(plain.clicks + orphan.clicks, 2);
+});
+
+test('data-agent-no-confirm or confirmSubmit: false lets the agent press a submit button without a policy', async () => {
+  const search = submitButton('Search', { 'data-agent-no-confirm': '' });
+  const filters = new FakeElement('div', { 'data-agent-no-confirm': '' });
+  const apply = submitButton('Apply', {}, filters);
+  const send = submitButton('Send');
+
+  const agent = createAgent();
+  assert.equal(agent.snapshot().find((i) => i.label === 'Search').confirmRequired, false);
+  const optedOut = await agent.act({ steps: [{ ref: 'Search', action: 'press' }, { ref: 'Apply', action: 'press' }] });
+  assert.equal(optedOut.ok, true, optedOut.error);
+  assert.equal((await agent.act({ steps: [{ ref: 'Send', action: 'press' }] })).ok, false);
+
+  const relaxed = await createAgent({ confirmSubmit: false }).act({ steps: [{ ref: 'Send', action: 'press' }] });
+  assert.equal(relaxed.ok, true, relaxed.error);
+  assert.equal(search.clicks + apply.clicks + send.clicks, 3);
+});
+
+test('data-agent-confirm still wins over the opt-out of submit buttons', async () => {
+  const pay = submitButton('Pay', { 'data-agent-confirm': '', 'data-agent-no-confirm': '' });
+  const result = await createAgent({ confirmSubmit: false }).act({ steps: [{ ref: 'Pay', action: 'press' }] });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /needs confirmation/);
+  assert.equal(pay.clicks, 0);
+});
