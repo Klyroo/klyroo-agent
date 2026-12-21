@@ -87,13 +87,28 @@ public sealed partial class AgentBridgeService
     /// </summary>
     /// <param name="tool">The tool name: <c>snapshot</c>, <c>query</c> or <c>act</c>.</param>
     /// <param name="arguments">The arguments object. An undefined or null value counts as an empty object.</param>
-    /// <param name="allow">Passed to <see cref="ActAsync"/> for an <c>act</c> call.</param>
+    /// <param name="allow">Passed to <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}})"/> for an <c>act</c> call.</param>
     /// <returns>
     /// An <see cref="AgentSnapshotResult"/> for <c>snapshot</c>, an <see cref="AgentQueryResult"/> for <c>query</c>, an
     /// <see cref="AgentActResult"/> for <c>act</c>, or an <see cref="AgentToolError"/>.
     /// </returns>
-    public async Task<AgentToolResult> InvokeToolAsync(string tool, JsonElement arguments, Func<AgentActStep, bool, Task<bool>>? allow = null)
+    public Task<AgentToolResult> InvokeToolAsync(string tool, JsonElement arguments, Func<AgentActStep, bool, Task<bool>>? allow = null) =>
+        InvokeToolAsync(tool, arguments, allow, CancellationToken.None);
+
+    /// <summary>
+    /// Runs one tool call like <see cref="InvokeToolAsync(string, JsonElement, Func{AgentActStep, bool, Task{bool}})"/>, and stops an
+    /// <c>act</c> call at its next step when <paramref name="cancellationToken"/> is cancelled. Pass the token of the chat turn or of the
+    /// MCP request, so a run ends when the user stops the chat or leaves the page.
+    /// </summary>
+    /// <param name="tool">The tool name: <c>snapshot</c>, <c>query</c> or <c>act</c>.</param>
+    /// <param name="arguments">The arguments object. An undefined or null value counts as an empty object.</param>
+    /// <param name="allow">Passed to <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}}, CancellationToken)"/> for an <c>act</c> call.</param>
+    /// <param name="cancellationToken">Cancels the call; see <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}}, CancellationToken)"/>.</param>
+    /// <returns>The same results as the other overload.</returns>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public async Task<AgentToolResult> InvokeToolAsync(string tool, JsonElement arguments, Func<AgentActStep, bool, Task<bool>>? allow, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (arguments.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
         {
             arguments = Schema("{}");
@@ -113,7 +128,7 @@ public sealed partial class AgentBridgeService
                 return TryParseQuery(arguments, out var request, out var queryError) ? new AgentQueryResult(Query(request)) : new AgentToolError(queryError!);
 
             case "act":
-                return TryParseSteps(arguments, out var steps, out var actError) ? await ActAsync(steps, allow) : new AgentToolError(actError!);
+                return TryParseSteps(arguments, out var steps, out var actError) ? await ActAsync(steps, allow, cancellationToken) : new AgentToolError(actError!);
 
             default:
                 return new AgentToolError($"Unknown tool \"{tool}\". Use snapshot, query or act.");

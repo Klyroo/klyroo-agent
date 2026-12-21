@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `AgentComponentSnapshot.ConfirmActions` lists the actions that need confirmation whatever the component flag says. A spreadsheet `submit` and `clearFile` are in it.
 - A refused step explains why (`was rejected: ...`): a select value that is not an option, a number out of range, an unknown row number, a read-only column, the blockers of a `submit`.
 - `klyroo-agent.js` snapshot items report `confirmRequired`, and `packages/agent` has a `node --test` suite that runs the runtime against a fake DOM.
+- `ActAsync` and `InvokeToolAsync` overloads that take a `CancellationToken`: the run stops before its next step, and again after the policies answered, once the token is cancelled, and throws `OperationCanceledException`. The functions of `Klyroo.Agent.AI` pass the token of the chat turn, so a run of `act` steps ends when the user stops the chat or leaves the page; before, every step of the call still ran. The in-page chat of the guides cancels on dispose and shows a provider failure instead of letting it end the circuit.
 
 ### Changed
 

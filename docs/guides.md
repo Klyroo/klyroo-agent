@@ -297,6 +297,7 @@ Reject buttons:
 @using Klyroo.Agent
 @using Klyroo.Agent.AI
 @using Microsoft.Extensions.AI
+@implements IDisposable
 @inject AgentBridgeService Agent
 @inject IChatClient BaseClient
 
@@ -317,9 +318,16 @@ else
 {
     <input @bind="_draft" @onkeyup="OnKeyUp" disabled="@_busy" />
 }
+@if (_error is not null)
+{
+    <p role="alert">@_error</p>
+}
 
 @code {
+    // Cancelled when the user leaves the page, so the model call and a run of steps stop with the circuit.
+    private readonly CancellationTokenSource _cts = new();
     private readonly List<ChatMessage> _history = [];
+    private string? _error;
     private IChatClient _chat = default!;
     private ChatOptions _options = default!;
     private ToolApprovalRequestContent? _pending;
@@ -351,21 +359,38 @@ else
     private async Task RunAsync()
     {
         _busy = true;
+        _error = null;
         try
         {
-            var response = await _chat.GetResponseAsync(_history, _options);
+            var response = await _chat.GetResponseAsync(_history, _options, _cts.Token);
             _history.AddRange(response.Messages);
             _pending = response.Messages.SelectMany(m => m.Contents).OfType<ToolApprovalRequestContent>().FirstOrDefault();
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            // The user left the page.
+        }
+        catch (Exception)
+        {
+            // A rate limit, a timeout or a network error of the provider: an exception that escapes an event handler ends the circuit.
+            _error = "The assistant is not available right now. Try again in a moment.";
         }
         finally
         {
             _busy = false;
         }
     }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
 }
 ```
 
-Each tool call runs on the server inside the circuit, so a field the assistant sets updates the page through the
+The token passed to `GetResponseAsync` reaches the tool calls: when the user leaves the page, a run of `act` steps stops
+before its next step (the steps that ran stay applied). Each tool call runs on the server inside the circuit, so a field the assistant sets updates the page through the
 `Changed` event of its controller, as long as the page calls `InvokeAsync(StateHasChanged)` from it, as the component in
 [Getting started](getting-started.md#5-use-it-from-blazor) does. The user sees the form change while the assistant
 works, and a submit waits for the Approve button. Register `Observe` as shown below to keep an audit trail of what the

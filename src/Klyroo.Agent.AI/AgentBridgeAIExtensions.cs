@@ -92,7 +92,7 @@ public static class AgentBridgeAIExtensions
                         if (!confirm) return Task.FromResult(true);
                         blocked ??= step;
                         return Task.FromResult(false);
-                    });
+                    }, cancellationToken);
                     if (blocked is not null && result is AgentActResult { Ok: false } refused)
                     {
                         result = refused with
@@ -104,10 +104,10 @@ public static class AgentBridgeAIExtensions
                 }
                 case ActMode.ApproveAll:
                     // The host approved this call before it ran. AgentBridgeService.AllowPolicy still applies on top.
-                    result = await bridge.InvokeToolAsync(tool, json, (_, _) => Task.FromResult(true));
+                    result = await bridge.InvokeToolAsync(tool, json, (_, _) => Task.FromResult(true), cancellationToken);
                     break;
                 default:
-                    result = await bridge.InvokeToolAsync(tool, json);
+                    result = await bridge.InvokeToolAsync(tool, json, null, cancellationToken);
                     break;
             }
             return ToJson(result);

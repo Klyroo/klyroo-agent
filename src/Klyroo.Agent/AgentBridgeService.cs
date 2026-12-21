@@ -10,7 +10,7 @@ namespace Klyroo.Agent;
 /// <summary>
 /// Exposes Klyroo.Form, Klyroo.Dashboard and Klyroo.Spreadsheet controllers to an AI agent through three
 /// operations: <see cref="Snapshot"/> lists what is registered, <see cref="Query"/> lists the choices of a
-/// select or filter, and <see cref="ActAsync"/> runs named actions. Register the controllers you want to expose,
+/// select or filter, and <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}})"/> runs named actions. Register the controllers you want to expose,
 /// then call these methods from your tool handlers. The service works on the controllers, not on rendered markup,
 /// so it needs no JavaScript interop and behaves the same in every render mode. It is not thread safe: use one
 /// instance per user session, which is what <c>AddKlyrooAgent</c> provides.
@@ -82,12 +82,12 @@ public sealed partial class AgentBridgeService
 
     /// <summary>
     /// Where the bridge logs an action that threw. The text of such an exception can hold a path or a connection string, so
-    /// <see cref="ActAsync"/> does not give it to the model: the model reads a generic message, and the exception goes here.
+    /// <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}})"/> does not give it to the model: the model reads a generic message, and the exception goes here.
     /// <see langword="null"/> logs nothing.
     /// </summary>
     public ILogger? Logger { get; set; }
 
-    /// <summary>The most steps one <see cref="ActAsync"/> call accepts. A longer list is refused before any step runs, so a runaway model cannot queue unbounded work.</summary>
+    /// <summary>The most steps one <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}})"/> call accepts. A longer list is refused before any step runs, so a runaway model cannot queue unbounded work.</summary>
     public const int MaxStepsPerAct = 50;
 
     private readonly List<BoundTarget> _targets = [];
@@ -95,12 +95,12 @@ public sealed partial class AgentBridgeService
     private int _refCounter;
 
     /// <summary>
-    /// The gate called before every <see cref="ActAsync"/> step with the step and whether it needs confirmation, because
+    /// The gate called before every <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}})"/> step with the step and whether it needs confirmation, because
     /// its component was registered as confirmation-required or the action is one that always is (<c>submit</c> and
     /// <c>clearFile</c> on a spreadsheet). Return <see langword="false"/> to refuse the step.
     /// </summary>
     /// <remarks>
-    /// When this is <see langword="null"/> and <see cref="ActAsync"/> gets no <c>allow</c> argument either, steps that
+    /// When this is <see langword="null"/> and <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}})"/> gets no <c>allow</c> argument either, steps that
     /// need confirmation are refused, and every other step runs. Set a policy to allow them, for example
     /// <c>agent.AllowPolicy = async (step, confirm) =&gt; !confirm || await AskUserAsync(step);</c>, or
     /// <c>(_, _) =&gt; Task.FromResult(true)</c> to approve everything, which is only reasonable when a person drives the agent.
@@ -108,7 +108,7 @@ public sealed partial class AgentBridgeService
     public Func<AgentActStep, bool, Task<bool>>? AllowPolicy { get; set; }
 
     /// <summary>
-    /// Subscribes to the changes made through <see cref="ActAsync"/>. The callback runs synchronously after each
+    /// Subscribes to the changes made through <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}})"/>. The callback runs synchronously after each
     /// successful step. Changes a user makes directly in the UI are not reported. An exception thrown by the callback
     /// is ignored: the step is already applied, so the run goes on and the other subscribers are still called.
     /// </summary>
@@ -368,9 +368,26 @@ public sealed partial class AgentBridgeService
     /// <param name="allow">An extra gate for this call only, called with the same arguments before <see cref="AllowPolicy"/>, so a refusal here never prompts whoever <see cref="AllowPolicy"/> asks. It also counts as a policy for steps that need confirmation.</param>
     /// <returns>The outcome of the run.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="steps"/> is <see langword="null"/>.</exception>
+    public Task<AgentActResult> ActAsync(
+        IReadOnlyList<AgentActStep> steps,
+        Func<AgentActStep, bool, Task<bool>>? allow = null) => ActAsync(steps, allow, CancellationToken.None);
+
+    /// <summary>
+    /// Runs the steps in order, like <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}})"/>, and stops when
+    /// <paramref name="cancellationToken"/> is cancelled, for example because the user stopped the chat or left the page. The token is checked
+    /// before each step and again after the policies answered, right before the action runs, so an approval that arrives after the
+    /// cancellation runs nothing.
+    /// </summary>
+    /// <param name="steps">The steps to run, at most <see cref="MaxStepsPerAct"/>; more fail the call before any step runs.</param>
+    /// <param name="allow">An extra gate for this call only, called before <see cref="AllowPolicy"/>; see the other overload.</param>
+    /// <param name="cancellationToken">Stops the run at the next step. The steps that already ran are not rolled back.</param>
+    /// <returns>The outcome of the run.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="steps"/> is <see langword="null"/>.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled before the run ended.</exception>
     public async Task<AgentActResult> ActAsync(
         IReadOnlyList<AgentActStep> steps,
-        Func<AgentActStep, bool, Task<bool>>? allow = null)
+        Func<AgentActStep, bool, Task<bool>>? allow,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(steps);
         var outcomes = new List<AgentActStepOutcome>();
@@ -382,6 +399,7 @@ public sealed partial class AgentBridgeService
 
         for (var i = 0; i < steps.Count; i++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var step = steps[i];
             var byRef = _targets.Where(t => string.Equals(t.Ref, step.Ref, StringComparison.Ordinal)).ToList();
             var matches = byRef.Count == 1
@@ -446,6 +464,8 @@ public sealed partial class AgentBridgeService
                 stepArgs.Add(json);
             }
 
+            // A policy may have waited for a person: nothing runs once the caller gave up.
+            cancellationToken.ThrowIfCancellationRequested();
             var previousValue = ValueOf(target);
             StepResult result;
             try

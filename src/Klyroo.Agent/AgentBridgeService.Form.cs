@@ -17,7 +17,7 @@ public sealed partial class AgentBridgeService
     /// refuses every step too, because the form itself would write to it. A field of another step that is in effect
     /// is listed only when <see cref="Snapshot"/> is asked for off-page components, and refuses every write too: the model moves
     /// to the step with <c>nextStep</c>, which validates the current step like a user would, then writes.
-    /// Registering the same form twice creates duplicate labels, which <see cref="ActAsync"/> rejects as ambiguous.
+    /// Registering the same form twice creates duplicate labels, which <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}})"/> rejects as ambiguous.
     /// </summary>
     /// <param name="form">The form to expose: a <c>FormController&lt;TModel&gt;</c> or a <c>DynamicFormController</c>.</param>
     /// <param name="confirmSubmit">

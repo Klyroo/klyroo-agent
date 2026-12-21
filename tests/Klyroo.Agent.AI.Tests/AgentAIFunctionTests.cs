@@ -339,4 +339,30 @@ public sealed class AgentAIFunctionTests
         Assert.Contains("act_with_approval", result.GetProperty("error").GetString());
         Assert.Equal(0, setup.Submits);
     }
+
+    [Fact]
+    public async Task The_token_of_the_chat_turn_stops_a_run_of_steps()
+    {
+        var setup = WithCountedSubmit();
+        var functions = setup.Bridge.AsAIFunctions(new AgentAIFunctionOptions { Confirmation = AgentConfirmationMode.UseBridgePolicy });
+        using var cts = new CancellationTokenSource();
+        // The user stops the chat while the approval of the submit is pending.
+        setup.Bridge.AllowPolicy = (_, confirm) =>
+        {
+            if (confirm) cts.Cancel();
+            return Task.FromResult(true);
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await Function(functions, "act").Run(Args("""
+            { "steps": [
+                { "ref": "Amount", "action": "setValue", "args": [10] },
+                { "ref": "Refund", "action": "submit" },
+                { "ref": "Reason", "action": "setValue", "args": ["late"] }
+            ] }
+            """), cts.Token));
+
+        Assert.Equal(10.0, setup.Form.GetValue("amount"));
+        Assert.Equal(0, setup.Submits);
+        Assert.Null(setup.Form.GetValue("reason"));
+    }
 }
