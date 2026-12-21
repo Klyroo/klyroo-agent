@@ -106,21 +106,44 @@ test('a hidden component, or one inside a closed dialog, is refused', async () =
   assert.equal(hidden.clicks + inner.clicks, 0);
 });
 
-test('an exception thrown by the action becomes a failed result', async () => {
+test('an exception thrown by the action becomes a failed result, and its text goes to onError, not to the model', async () => {
   const b = button('Boom');
   b.throwOnClick = true;
-  const result = await createAgent().act({ steps: [{ ref: 'Boom', action: 'press' }] });
+  const errors = [];
+  const result = await createAgent({ onError: (err, step) => errors.push([err.message, step.ref]) })
+    .act({ steps: [{ ref: 'Boom', action: 'press' }] });
   assert.equal(result.ok, false);
-  assert.match(result.error, /failed: handler exploded/);
+  assert.match(result.error, /failed: the application reported an error\./);
+  assert.doesNotMatch(result.error, /exploded/);
+  assert.deepEqual(errors, [['handler exploded', 'Boom']]);
 });
 
 test('an exception thrown by a policy becomes a failed result and nothing runs', async () => {
   const b = button('Go');
-  const result = await createAgent({ allow: () => { throw new Error('policy down'); } })
+  const errors = [];
+  const result = await createAgent({ allow: () => { throw new Error('policy down at /srv/app'); }, onError: (err) => errors.push(err.message) })
     .act({ steps: [{ ref: 'Go', action: 'press' }] });
   assert.equal(result.ok, false);
-  assert.match(result.error, /policy down/);
+  assert.match(result.error, /the application reported an error/);
+  assert.doesNotMatch(result.error, /srv/);
+  assert.deepEqual(errors, ['policy down at /srv/app']);
   assert.equal(b.clicks, 0);
+});
+
+test('without onError, the exception goes to console.error', async () => {
+  const b = button('Boom');
+  b.throwOnClick = true;
+  const original = console.error;
+  const logged = [];
+  console.error = (...args) => logged.push(args);
+  try {
+    const result = await createAgent().act({ steps: [{ ref: 'Boom', action: 'press' }] });
+    assert.equal(result.ok, false);
+  } finally {
+    console.error = original;
+  }
+  assert.equal(logged.length, 1);
+  assert.ok(logged[0].some((a) => a instanceof Error && a.message === 'handler exploded'));
 });
 
 test('a confirmation-required component is refused when no policy is set', async () => {

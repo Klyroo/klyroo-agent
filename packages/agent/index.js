@@ -333,7 +333,15 @@ export const MAX_STEPS_PER_ACT = 50;
  * `root` (an element, or a function returning one) limits everything the agent sees and operates to that subtree:
  * snapshot, query and act use the same scope, so the agent cannot act on what it was not shown.
  */
-export function createAgent({ allow = null, root = null, confirmSubmit = true } = {}) {
+/** Where an exception of an action or a policy goes when `createAgent` gets no `onError`: the console of the page, never the model. */
+function reportError(err, step) {
+  console.error(`klyroo-agent: the action "${step?.action}" on "${step?.ref}" threw; the model read a generic message.`, err);
+}
+
+/** The text the model reads for an exception: its message can hold a path, a query or a token, like in the .NET bridge. */
+const APPLICATION_ERROR = 'the application reported an error.';
+
+export function createAgent({ allow = null, root = null, confirmSubmit = true, onError = reportError } = {}) {
   const describe = (el) => describeElement(el, confirmSubmit);
 
   function scopeRoot(within = null) {
@@ -527,8 +535,13 @@ export function createAgent({ allow = null, root = null, confirmSubmit = true } 
         appliedSteps.push({ ref, action: step.action, ok: true });
       } catch (err) {
         // Failures are values: a policy, a primitive or an event handler that throws fails the run instead of rejecting act().
-        const message = err instanceof Error ? err.message : String(err);
-        return fail(`Step ${i + 1}: action "${step?.action}" on "${step?.ref}" failed: ${message}`);
+        // The text of the exception goes to onError, not to the model.
+        try {
+          onError?.(err, step);
+        } catch {
+          // A failing error handler must not turn a failed step into a rejected act().
+        }
+        return fail(`Step ${i + 1}: action "${step?.action}" on "${step?.ref}" failed: ${APPLICATION_ERROR}`);
       }
     }
 
@@ -616,7 +629,8 @@ export function registerWebMcp(agent, { allow = null } = {}) {
           if (tool.name === 'act') return await agent.act({ ...args, allow });
           return null;
         } catch (err) {
-          return { ok: false, error: err instanceof Error ? err.message : String(err) };
+          console.error(`klyroo-agent: the WebMCP tool "${tool.name}" threw; the model read a generic message.`, err);
+          return { ok: false, error: `The tool "${tool.name}" failed: ${APPLICATION_ERROR}` };
         }
       },
     });

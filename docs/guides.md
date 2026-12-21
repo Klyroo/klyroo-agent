@@ -448,7 +448,7 @@ Elements marked `data-agent-confirm`, and buttons that submit a form, are refuse
 Mark a submit button that needs no confirmation (a search form) with `data-agent-no-confirm`, on it or on an ancestor, or turn the rule off with
 `createAgent({ confirmSubmit: false })`; `data-agent-confirm` still wins. `createAgent({ root })`
 limits the agent to one subtree; `act` also refuses readonly elements and actions the snapshot does not list; `act` also refuses disabled and hidden elements and
-returns `{ ok: false, error }` when an action throws. Mark a field with `data-agent-redact` to hide its value in snapshots and observed changes; password inputs,
+returns `{ ok: false, error }` when an action throws, with a generic error; the exception goes to `createAgent({ onError: (err, step) => ... })`, by default `console.error`. Mark a field with `data-agent-redact` to hide its value in snapshots and observed changes; password inputs,
 fields whose `autocomplete` is `current-password`, `new-password` or `one-time-code` (so a password shown as text stays hidden)
 and `kly-pin-input` are redacted automatically. `registerWebMcp` does nothing when the browser has no `modelContext`
 with a `registerTool` function. See [Concepts](concepts.md#the-browser-runtime) for what the module discovers.
