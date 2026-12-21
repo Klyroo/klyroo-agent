@@ -440,8 +440,9 @@ your controllers.
 
 Elements marked `data-agent-confirm` are refused unless `allow` is set and returns exactly `true`; `createAgent({ root })`
 limits the agent to one subtree; `act` also refuses readonly elements and actions the snapshot does not list; `act` also refuses disabled and hidden elements and
-returns `{ ok: false, error }` when an action throws. Mark a field with `data-agent-redact` to hide its value in snapshots and observed changes; password inputs and
-`kly-pin-input` are redacted automatically. `registerWebMcp` does nothing when the browser has no `modelContext`
+returns `{ ok: false, error }` when an action throws. Mark a field with `data-agent-redact` to hide its value in snapshots and observed changes; password inputs,
+fields whose `autocomplete` is `current-password`, `new-password` or `one-time-code` (so a password shown as text stays hidden)
+and `kly-pin-input` are redacted automatically. `registerWebMcp` does nothing when the browser has no `modelContext`
 with a `registerTool` function. See [Concepts](concepts.md#the-browser-runtime) for what the module discovers.
 
 ## Keep an undo history

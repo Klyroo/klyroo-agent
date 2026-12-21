@@ -18,12 +18,17 @@ function normalizeLabel(text) {
     .replace(/\s+/g, ' ');
 }
 
+/** Autocomplete tokens of fields that hold a secret, whatever their type: a "show password" button turns a password input into text. */
+const SENSITIVE_AUTOCOMPLETE = new Set(['current-password', 'new-password', 'one-time-code']);
+
 /** Returns true when an element holds sensitive data (password, OTP/PIN) whose value must be redacted in observe/snapshot. */
 function isSensitiveElement(el) {
   if (!el || !(el instanceof Element)) return false;
   if (el.hasAttribute('data-agent-redact')) return true;
   if (el.localName === 'kly-pin-input') return true;
   if (el instanceof HTMLInputElement && (el.type === 'password' || el.getAttribute('type') === 'password')) return true;
+  const autocomplete = el.getAttribute('autocomplete');
+  if (autocomplete && autocomplete.toLowerCase().split(/\s+/).some((token) => SENSITIVE_AUTOCOMPLETE.has(token))) return true;
   const input = el.querySelector?.('input[type="password"]');
   return Boolean(input);
 }

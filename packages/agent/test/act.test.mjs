@@ -369,3 +369,28 @@ test('sensitive inputs refuse writes by default and never reflect values into HT
   assert.equal(observed[0].value, '[redacted]');
   assert.equal(observed[0].previous, '[redacted]');
 });
+
+test('one-time codes and passwords shown as text stay sensitive through their autocomplete token', async () => {
+  // A "show password" button turns the input into type="text"; the autocomplete token still says what it holds.
+  const shown = input('Password', { type: 'text', autocomplete: 'current-password' });
+  shown.value = 'hunter2';
+  const created = input('New password', { autocomplete: 'section-signup new-password' });
+  created.value = 'correct horse';
+  const otp = input('Code', { inputmode: 'numeric', autocomplete: 'one-time-code' });
+  otp.value = '123456';
+  const email = input('Email', { autocomplete: 'email' });
+  email.value = 'ada@example.com';
+
+  const agent = createAgent();
+  const snap = agent.snapshot();
+  assert.equal(snap.find((i) => i.label === 'Password').value, '[redacted]');
+  assert.equal(snap.find((i) => i.label === 'New password').value, '[redacted]');
+  assert.equal(snap.find((i) => i.label === 'Code').value, '[redacted]');
+  assert.equal(snap.find((i) => i.label === 'Email').value, 'ada@example.com');
+
+  const blocked = await agent.act({ steps: [{ ref: 'Code', action: 'setValue', args: ['000000'] }] });
+  assert.equal(blocked.ok, false);
+  assert.match(blocked.error, /sensitive data/);
+  assert.equal(otp.value, '123456');
+  assert.equal((await agent.act({ steps: [{ ref: 'Email', action: 'setValue', args: ['grace@example.com'] }] })).ok, true);
+});
