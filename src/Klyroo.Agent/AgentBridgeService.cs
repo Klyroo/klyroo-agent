@@ -124,7 +124,7 @@ public sealed partial class AgentBridgeService
     /// <summary>
     /// Subscribes to the changes made through <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}})"/>. The callback runs synchronously after each
     /// successful step. Changes a user makes directly in the UI are not reported. An exception thrown by the callback
-    /// is ignored: the step is already applied, so the run goes on and the other subscribers are still called.
+    /// is logged to <see cref="Logger"/> as a warning: the step is already applied, so the run goes on and the other subscribers are still called.
     /// </summary>
     /// <param name="callback">Called with one <see cref="ObservedChange"/> per successful step.</param>
     /// <returns>A handle that removes the subscription when disposed.</returns>
@@ -537,9 +537,10 @@ public sealed partial class AgentBridgeService
             {
                 obs(change);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // The step is already applied: a failing subscriber must not abort the run or starve the others.
+                // The step is already applied: a failing subscriber must not abort the run or starve the others, but it must not go unseen.
+                AgentLog.ObserverFailed(Logger ?? NullLogger.Instance, change.Ref, change.Reason, ex);
             }
         }
     }
