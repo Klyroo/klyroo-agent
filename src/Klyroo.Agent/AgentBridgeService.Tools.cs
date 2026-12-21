@@ -122,7 +122,8 @@ public sealed partial class AgentBridgeService
         {
             case "snapshot":
                 if (!TryReadBool(arguments, "includeOffPage", true, out var includeOffPage, out var snapshotError)) return new AgentToolError(snapshotError!);
-                return new AgentSnapshotResult(Snapshot(includeOffPage));
+                var components = SnapshotWithTotal(includeOffPage, out var total);
+                return new AgentSnapshotResult(components) { Total = total };
 
             case "query":
                 return TryParseQuery(arguments, out var request, out var queryError) ? new AgentQueryResult(Query(request)) : new AgentToolError(queryError!);

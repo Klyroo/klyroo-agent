@@ -275,14 +275,20 @@ public sealed partial class AgentBridgeService
     /// <summary>Lists the registered components in registration order, with their current value and available actions. At most 100 are returned.</summary>
     /// <param name="includeOffPage">When <see langword="false"/>, components that are not rendered, such as conditional form fields whose condition is false, are left out.</param>
     /// <returns>One <see cref="AgentComponentSnapshot"/> per component.</returns>
-    public IReadOnlyList<AgentComponentSnapshot> Snapshot(bool includeOffPage = true)
+    public IReadOnlyList<AgentComponentSnapshot> Snapshot(bool includeOffPage = true) => SnapshotWithTotal(includeOffPage, out _);
+
+    // The snapshot and how many components it would hold without its limit, which the snapshot tool reports.
+    private List<AgentComponentSnapshot> SnapshotWithTotal(bool includeOffPage, out int total)
     {
         var results = new List<AgentComponentSnapshot>();
+        total = 0;
         foreach (var t in _targets)
         {
             if (t.IsHidden?.Invoke() == true) continue;
             var offPage = t.IsOffPage?.Invoke() ?? false;
             if (!includeOffPage && offPage) continue;
+            total++;
+            if (results.Count >= 100) continue;
             var val = ValueOf(t);
             results.Add(new AgentComponentSnapshot(
                 t.Ref,
@@ -294,7 +300,6 @@ public sealed partial class AgentBridgeService
                 OffPage: offPage,
                 ConfirmRequired: t.ConfirmRequired,
                 ConfirmActions: t.ConfirmActions));
-            if (results.Count >= 100) break;
         }
         return results;
     }

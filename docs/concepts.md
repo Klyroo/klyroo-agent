@@ -102,6 +102,8 @@ Everything the bridge reports or accepts has a type; no public member is an `obj
 - **What a query returns** are `AgentRecord` subtypes: `AgentRowRecord`, `AgentIssueRecord`, `AgentColumnRecord`,
   `AgentHeaderRecord` and `AgentQuestionRecord`.
 - **What a tool call returns** is an `AgentToolResult`: `AgentSnapshotResult`, `AgentQueryResult`, `AgentActResult` or `AgentToolError`.
+  A snapshot lists at most 100 components; `AgentSnapshotResult.Total` and `More` say how many there were and how many were left
+  out, and the `snapshot` function of `Klyroo.Agent.AI` then ends its JSON array with `{"more": 21, "total": 121}`, as `klyroo-agent.js` does.
 
 A model delivers arguments as JSON, so numbers, booleans and lists arrive as `JsonElement` and often as text. A form field reads
 the argument itself: `setValue` calls `IFormFieldAccess.TrySet(JsonElement)`, which is implemented by the codec of the field in
@@ -185,7 +187,7 @@ The runtime discovers elements that match `[data-kly-primitive]`, the `kly-*` cu
 `input`, `select`, `textarea` and `button` elements. It builds the label from `aria-label`, `aria-labelledby`, an
 associated `label`, a form-field container, or the placeholder, title or name. Its actions are `setValue`, `clear`,
 `toggle`, `setChecked`, `press` and `focus`, plus whatever API a registered primitive exposes. `snapshot` returns at
-most 100 elements and `query` at most 50 matches. Elements marked `data-agent-confirm`, and buttons that submit a form (unless they or an ancestor have `data-agent-no-confirm`, or the agent was created with `confirmSubmit: false`), set `step.confirm` for the
+most 100 elements, followed by `{ more, total }` when it left some out, and `query` at most 50 matches. Elements marked `data-agent-confirm`, and buttons that submit a form (unless they or an ancestor have `data-agent-no-confirm`, or the agent was created with `confirmSubmit: false`), set `step.confirm` for the
 `allow` callback. Like the .NET bridge, it accepts a policy at two levels: `allow` on `createAgent` and `allow` on each `act` call, and it refuses a `data-agent-confirm` element when neither is set. `act` refuses disabled elements (including those inside a disabled `fieldset`) and elements that are not displayed, and turns an exception thrown by an action or a policy into `{ ok: false, error }`: the error says `the application reported an error.`, and the exception goes to the `onError(err, step)` option of `createAgent` (by default `console.error`), never to the model. A `data-agent-confirm` step runs only
 when a policy returns exactly `true`. `act` refuses edits (`setValue`, `clear`, `toggle`, `setChecked`) on `readonly` and
 `aria-readonly` elements, refuses edits on sensitive elements (`input[type="password"]`, an element whose `autocomplete` is `current-password`, `new-password` or `one-time-code`, `kly-pin-input`, `[data-agent-redact]`) unless the element explicitly opts in with `data-agent-allow-write` (never reflecting sensitive values into the HTML `value` attribute), refuses a `setValue` on a native `select` with a value that is not one of its options, and runs only actions the snapshot lists for the element. An element counts as not displayed

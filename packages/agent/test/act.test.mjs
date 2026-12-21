@@ -536,3 +536,10 @@ test('query within finds an exact ref before an earlier element whose label read
   assert.equal(result.ok, true, result.error);
   assert.equal(target.clicks, 1);
 });
+
+test('a truncated snapshot ends with how many elements were left out and the total', () => {
+  for (let i = 0; i < 105; i++) button(`B${i}`);
+  const items = createAgent().snapshot();
+  assert.equal(items.length, 101);
+  assert.deepEqual(items[100], { more: 5, total: 105 });
+});

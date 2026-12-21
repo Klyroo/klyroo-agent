@@ -356,7 +356,7 @@ export function createAgent({ allow = null, root = null, confirmSubmit = true, o
     const elements = discoverComponents(scopeRoot(within));
     const items = elements.slice(0, 100).map(describe);
     if (elements.length > 100) {
-      items.push({ more: elements.length - 100 });
+      items.push({ more: elements.length - 100, total: elements.length });
     }
     return items;
   }

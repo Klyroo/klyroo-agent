@@ -388,4 +388,36 @@ public sealed class AgentAIFunctionTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
         Assert.Equal(0, setup.Submits);
     }
+
+    [Fact]
+    public async Task A_truncated_snapshot_ends_with_how_many_components_were_left_out()
+    {
+        var bridge = new AgentBridgeService();
+        bridge.RegisterForm(new DynamicFormController(new DynamicFormSchema
+        {
+            FormKey = "big",
+            Title = "Big",
+            Fields = [.. Enumerable.Range(1, 120).Select(i => new DynamicFieldSchema { Key = $"f{i}", Label = $"Field {i}" })],
+        }), confirmSubmit: false);
+        var snapshot = Function(bridge.AsAIFunctions(), "snapshot");
+
+        var json = (JsonElement)(await snapshot.Run(Args("{}")))!;
+
+        // 121 components (120 fields and the form): 100 listed, then one item that says what is missing, as klyroo-agent.js does.
+        Assert.Equal(101, json.GetArrayLength());
+        var last = json[100];
+        Assert.Equal(21, last.GetProperty("more").GetInt32());
+        Assert.Equal(121, last.GetProperty("total").GetInt32());
+        Assert.False(last.TryGetProperty("ref", out _));
+        Assert.All(json.EnumerateArray().Take(100), item => Assert.True(item.TryGetProperty("ref", out _)));
+    }
+
+    [Fact]
+    public async Task A_snapshot_that_fits_has_no_extra_item()
+    {
+        var setup = WithCountedSubmit();
+        var json = (JsonElement)(await Function(setup.Bridge.AsAIFunctions(), "snapshot").Run(Args("{}")))!;
+
+        Assert.All(json.EnumerateArray(), item => Assert.True(item.TryGetProperty("ref", out _)));
+    }
 }
