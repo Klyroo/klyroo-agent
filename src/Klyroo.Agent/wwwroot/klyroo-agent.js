@@ -308,6 +308,20 @@ function extractChoices(el) {
   }));
 }
 
+/**
+ * The elements a step or a `within` names, by the one rule `act` and `query` share (the same as the .NET bridge): an exact ref
+ * wins over any label, since a label that happens to read "c3" must not capture what was meant for ref c3; otherwise the
+ * elements whose label matches, and among them only the shown ones when some are shown.
+ */
+function resolveElements(elements, reference) {
+  const byRef = elements.filter((candidate) => elementRefs.get(candidate) === reference);
+  if (byRef.length > 0) return byRef;
+  const normRef = normalizeLabel(reference);
+  const byLabel = elements.filter((candidate) => normalizeLabel(labelOf(candidate) || candidate.textContent) === normRef);
+  const shown = byLabel.filter((candidate) => !isOffPageElement(candidate));
+  return shown.length > 0 ? shown : byLabel;
+}
+
 /** Actions that change a value, refused on read-only elements. */
 const EDIT_ACTIONS = new Set(['setValue', 'clear', 'toggle', 'setChecked']);
 
@@ -347,10 +361,8 @@ export function createAgent({ allow = null, root = null, confirmSubmit = true } 
     const normKind = normalizeLabel(kind);
 
     if (normWithin) {
-      const target = elements.find((el) => {
-        const ref = elementRefs.get(el);
-        return ref === within || normalizeLabel(labelOf(el)) === normWithin;
-      });
+      for (const candidate of elements) assignRef(candidate);
+      const [target] = resolveElements(elements, String(within));
       if (!target) {
         return { error: `No component found matching "${within}".` };
       }
@@ -403,17 +415,16 @@ export function createAgent({ allow = null, root = null, confirmSubmit = true } 
         if (!step || typeof step.ref !== 'string' || typeof step.action !== 'string') {
           return fail(`Step ${i + 1}: a step needs a "ref" and an "action" as text.`);
         }
+        if (!step.ref.trim()) {
+          // An empty label would otherwise match an element that has none.
+          return fail(`Step ${i + 1}: a step needs a ref or a label; take one from the snapshot.`);
+        }
         if (step.args !== undefined && step.args !== null && !Array.isArray(step.args)) {
           return fail(`Step ${i + 1}: "args" must be a list.`);
         }
         const elements = discoverComponents(scopeRoot());
         for (const candidate of elements) assignRef(candidate);
-        // An exact ref wins over any label: a label that happens to read "c3" must not capture the step meant for ref c3.
-        let matches = elements.filter((candidate) => elementRefs.get(candidate) === step.ref);
-        if (matches.length === 0) {
-          const normRef = normalizeLabel(step.ref);
-          matches = elements.filter((candidate) => normalizeLabel(labelOf(candidate) || candidate.textContent) === normRef);
-        }
+        const matches = resolveElements(elements, step.ref);
 
         if (matches.length === 0) {
           return fail(`Step ${i + 1}: component "${step.ref}" not found.`);

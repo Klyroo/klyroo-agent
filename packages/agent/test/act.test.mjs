@@ -474,3 +474,42 @@ test('data-agent-confirm still wins over the opt-out of submit buttons', async (
   assert.match(result.error, /needs confirmation/);
   assert.equal(pay.clicks, 0);
 });
+
+test('an empty ref is refused instead of matching an element without a label', async () => {
+  const unlabeled = new FakeElement('button', {});
+  page.push(unlabeled);
+  for (const ref of ['', '   ']) {
+    const result = await createAgent().act({ steps: [{ ref, action: 'press' }] });
+    assert.equal(result.ok, false);
+    assert.match(result.error, /a step needs a ref or a label/);
+  }
+  assert.equal(unlabeled.clicks, 0);
+});
+
+test('a label shared with a hidden element addresses the shown one, in act and in query', async () => {
+  const hidden = button('Save', { hidden: '' });
+  const shown = button('Save');
+  const agent = createAgent();
+
+  const result = await agent.act({ steps: [{ ref: 'Save', action: 'press' }] });
+  assert.equal(result.ok, true, result.error);
+  assert.equal(shown.clicks, 1);
+  assert.equal(hidden.clicks, 0);
+  const [match] = await agent.query({ within: 'Save' });
+  assert.equal(match.ref, agent.snapshot().find((i) => i.label === 'Save' && !i.offPage).ref);
+});
+
+test('query within finds an exact ref before an earlier element whose label reads like it', async () => {
+  const decoy = button('placeholder');
+  const target = button('Target');
+  const agent = createAgent();
+  const targetRef = agent.snapshot().find((i) => i.label === 'Target').ref;
+  decoy.attrs['aria-label'] = targetRef;
+  decoy.textContent = targetRef;
+
+  const [match] = await agent.query({ within: targetRef });
+  assert.equal(match.ref, targetRef);
+  const result = await agent.act({ steps: [{ ref: targetRef, action: 'press' }] });
+  assert.equal(result.ok, true, result.error);
+  assert.equal(target.clicks, 1);
+});

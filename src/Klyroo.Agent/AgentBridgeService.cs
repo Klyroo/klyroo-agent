@@ -314,9 +314,7 @@ public sealed partial class AgentBridgeService
 
         if (!string.IsNullOrEmpty(normWithin))
         {
-            var target = _targets.FirstOrDefault(t =>
-                string.Equals(t.Ref, req.Within, StringComparison.OrdinalIgnoreCase)
-                || Normalize(t.Label) == normWithin);
+            var target = Resolve(req.Within!).FirstOrDefault();
             if (target is null || IsUnreachable(target)) return [];
 
             if (!string.IsNullOrWhiteSpace(req.Collection))
@@ -415,10 +413,12 @@ public sealed partial class AgentBridgeService
         {
             cancellationToken.ThrowIfCancellationRequested();
             var step = steps[i];
-            var byRef = _targets.Where(t => string.Equals(t.Ref, step.Ref, StringComparison.Ordinal)).ToList();
-            var matches = byRef.Count == 1
-                ? byRef
-                : _targets.Where(t => Normalize(t.Label) == Normalize(step.Ref)).ToList();
+            if (string.IsNullOrWhiteSpace(step.Ref))
+            {
+                // An empty label would otherwise match a component that has none.
+                return new AgentActResult(false, outcomes, values, $"Step {i + 1}: a step needs a ref or a label; take one from the snapshot.");
+            }
+            var matches = Resolve(step.Ref);
 
             if (matches.Count == 0)
             {
@@ -521,6 +521,22 @@ public sealed partial class AgentBridgeService
         }
 
         return new AgentActResult(true, outcomes, values);
+    }
+
+    /// <summary>
+    /// The components a step or a <c>within</c> names, by the one rule <see cref="ActAsync(IReadOnlyList{AgentActStep}, Func{AgentActStep, bool, Task{bool}}, CancellationToken)"/>
+    /// and <see cref="Query"/> share: an exact ref (case-sensitive, as refs are written by the bridge) wins; otherwise every
+    /// component whose label matches, ignoring case and accents, and among them only the shown ones when some are shown, so a field
+    /// in a closed group does not make the label of a shown one ambiguous.
+    /// </summary>
+    private List<BoundTarget> Resolve(string reference)
+    {
+        var byRef = _targets.Where(t => string.Equals(t.Ref, reference, StringComparison.Ordinal)).ToList();
+        if (byRef.Count == 1) return byRef;
+        var normalized = Normalize(reference);
+        var byLabel = _targets.Where(t => Normalize(t.Label) == normalized).ToList();
+        var shown = byLabel.Where(t => t.IsHidden?.Invoke() != true).ToList();
+        return shown.Count > 0 ? shown : byLabel;
     }
 
     // A sensitive component never reports its value.

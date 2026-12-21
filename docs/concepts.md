@@ -41,9 +41,11 @@ registration order as `c1`, `c2`, and so on, and never change for the life of th
 `ActAsync` takes a list of steps and runs them one at a time. For every step it does the following, and stops at the
 first check that fails:
 
-1. **Find the target.** The step's `Ref` is matched against component references first, then against labels
-   ignoring case, accents and repeated whitespace. No match is an error. A label shared by several components is also an
-   error, which lists the references so the caller can retry with one.
+1. **Find the target.** An empty `Ref` is refused. The step's `Ref` is matched against component references first, exactly
+   (`c4`, not `C4`), then against labels ignoring case, accents and repeated whitespace. When some of the components with that
+   label are shown and others are not (a field in a closed group), only the shown ones count. No match is an error. A label shared
+   by several components is also an error, which lists the references so the caller can retry with one. `Query` with `within`
+   finds its component by the same rule.
 2. **Check state.** A component whose disabled check returns true rejects the step. The form engine itself writes to a disabled
    field when asked, so this check is what keeps an agent out of it.
 3. **Check the action.** The action name must be in the component's action list.
@@ -188,7 +190,7 @@ most 100 elements and `query` at most 50 matches. Elements marked `data-agent-co
 when a policy returns exactly `true`. `act` refuses edits (`setValue`, `clear`, `toggle`, `setChecked`) on `readonly` and
 `aria-readonly` elements, refuses edits on sensitive elements (`input[type="password"]`, an element whose `autocomplete` is `current-password`, `new-password` or `one-time-code`, `kly-pin-input`, `[data-agent-redact]`) unless the element explicitly opts in with `data-agent-allow-write` (never reflecting sensitive values into the HTML `value` attribute), refuses a `setValue` on a native `select` with a value that is not one of its options, and runs only actions the snapshot lists for the element. An element counts as not displayed
 when it, or an ancestor, is `hidden`, `inert` or `aria-hidden="true"`, is in a closed dialog, or CSS hides it
-(`display`, `visibility`, `content-visibility`). An exact ref beats a label that looks like one. `createAgent({ root })` limits
+(`display`, `visibility`, `content-visibility`). An exact ref beats a label that looks like one, a label shared with an element that is not displayed addresses the displayed one, an empty ref is refused, and `query` with `within` finds its element by the same rule as `act`. `createAgent({ root })` limits
 snapshot, query and act to one subtree (an element or a function returning one), so the agent cannot act on what it was
 not shown; a `within` outside the root is ignored. Refs are weak and dropped when their element leaves the document.
 A call accepts at most 50 steps.
