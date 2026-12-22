@@ -9,7 +9,7 @@ Samples use `agent` for an `AgentBridgeService` and `form` for a `FormController
 - [Import a spreadsheet through the agent](#import-a-spreadsheet-through-the-agent)
 - [Expose the operations as LLM tools](#expose-the-operations-as-llm-tools)
 - [Use the bridge with Microsoft.Extensions.AI](#use-the-bridge-with-microsoftextensionsai)
-- [Add an in-page chat in the same Blazor circuit](#add-an-in-page-chat-in-the-same-blazor-circuit)
+- [Add an in-page chat in the same Blazor circuit](#add-an-in-page-chat-in-the-same-blazor-circuit) (or use [KlyAgentChat](chat.md))
 - [Log what the agent changed](#log-what-the-agent-changed)
 - [Use the browser runtime and WebMCP](#use-the-browser-runtime-and-webmcp)
 - [Keep an undo history](#keep-an-undo-history)
@@ -285,6 +285,8 @@ which the model can read and retry.
 ## Add an in-page chat in the same Blazor circuit
 
 Goal: a chat box in the page whose assistant sees and edits the very forms the user is looking at.
+
+The `KlyAgentChat` component of the `Klyroo.Agent.Chat` package does all of this, with streaming, Stop, Markdown, tool cards, inline Approve and Deny, Retry, Regenerate and Edit: `<KlyAgentChat Bridge="Agent" />`. See [Add a streaming chat with KlyAgentChat](chat.md). The rest of this section builds a minimal chat by hand, to show what the bridge needs from one.
 
 `AgentBridgeService` is scoped, so every component of a Blazor Server circuit, the chat included, shares one instance
 with the controllers registered on the page. Register the services once. The base `IChatClient` comes from your

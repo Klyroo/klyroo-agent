@@ -48,6 +48,20 @@ runtime of the app, not in the WebView.
 If your MAUI app uses XAML or C# Markup instead of Blazor, note that `AgentBridgeService` has no WebView
 dependency in its code, but this repository does not test that setup. `Klyroo.Agent.Core` alone gives you only the types.
 
+### The chat component
+
+`KlyAgentChat` of `Klyroo.Agent.Chat` streams answers, so it needs a live render mode:
+
+| Render mode | `KlyAgentChat` |
+| :--- | :--- |
+| Static SSR | Not supported. It renders a placeholder ("Chat unavailable", `role="note"`) and needs no `IChatClient`. Give the page an interactive render mode. |
+| Interactive Server | Supported. The `IChatClient` and its key stay on the server. |
+| Interactive WebAssembly | Supported. The `IChatClient` runs in the browser: make it call an endpoint of your server, never a provider with its key. |
+| Auto | Supported. Register `AddKlyrooAgentChat()` and an `IChatClient` in both projects. |
+| Prerendering | Renders an empty chat that becomes live; the copy buttons wait for interactivity. |
+
+Its stylesheet, `_content/Klyroo.Agent.Chat/klyroo-agent-chat.css`, goes after those of Klyroo.UI. See [the chat guide](chat.md#render-modes).
+
 ## NativeAOT and trimming
 
 `Klyroo.Agent.Core` declares `IsAotCompatible` and `IsTrimmable`. It contains records, an enum and

@@ -16,6 +16,7 @@ packages:
   - Klyroo.Agent.Core
   - Klyroo.Agent
   - Klyroo.Agent.AI
+  - Klyroo.Agent.Chat
 
 # The home page. headline is two lines, the second in the accent color; lead is the paragraph under it. Without them: the title and the tagline.
 headline: |
@@ -40,6 +41,7 @@ nav:
   - group: How-to guides
     pages:
       - guides
+      - chat
   - group: Reference
     pages:
       - page: api-reference
