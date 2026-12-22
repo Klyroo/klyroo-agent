@@ -405,6 +405,34 @@ public sealed class AgentChatSessionTests
     }
 
     [Fact]
+    public async Task MaxMessages_also_bounds_what_a_request_sends()
+    {
+        var model = new FakeStreamingClient(FakeStreamingClient.Text("A1"), FakeStreamingClient.Text("A2"), FakeStreamingClient.Text("A3"));
+        using var session = Session(model, new AgentChatSessionOptions { UpdateInterval = TimeSpan.Zero, MaxMessages = 4 });
+
+        await session.SendAsync("Q1", Ct);
+        await session.SendAsync("Q2", Ct);
+        await session.SendAsync("Q3", Ct);
+
+        // Q1 A1 Q2 A2 Q3 is five: the oldest turn goes before the request, not after it.
+        Assert.Equal("user:Q2 | assistant:A2 | user:Q3", Texts(model.Requests[2]));
+        Assert.Equal(["Q2", "A2", "Q3", "A3"], session.Messages.Select(m => m.Text));
+    }
+
+    [Fact]
+    public async Task An_approval_the_bridge_asks_outside_of_a_request_leaves_the_session_idle()
+    {
+        using var session = Session(new FakeStreamingClient());
+
+        var asking = session.ApprovalPolicy(new AgentActStep("e1", "submit"), true, Ct);
+        Assert.Equal(AgentChatStatus.AwaitingApproval, session.Status);
+        await session.ApproveAsync(session.PendingApprovals[0], Ct);
+
+        Assert.True(await asking);
+        Assert.Equal(AgentChatStatus.Idle, session.Status);
+    }
+
+    [Fact]
     public async Task A_reducer_shrinks_what_is_sent_and_never_sees_the_system_prompt()
     {
         var reducer = new LastMessagesReducer(1);

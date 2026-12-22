@@ -34,7 +34,7 @@ public sealed class AgentChatSessionOptions
     public IReadOnlyList<AITool>? Tools { get; init; }
 
     /// <summary>
-    /// The most messages the session keeps (user messages and answers, 100 by default). When a turn ends above it, the oldest messages are dropped,
+    /// The most messages the session keeps (user messages and answers, 100 by default). When a message is sent or a turn ends above it, the oldest messages are dropped,
     /// a whole turn at a time, so the history sent to the model never starts with an answer or a tool result without its call. It bounds the memory of a long
     /// conversation and what each request sends; for a token budget or a summary, add a <see cref="Reducer"/>.
     /// </summary>

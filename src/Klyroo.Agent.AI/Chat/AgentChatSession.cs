@@ -168,6 +168,7 @@ public sealed class AgentChatSession : IDisposable
             _active?.ModelMessages.Add(answer);
         }
         AddUserMessage(text);
+        Trim(); // so that the request too sends at most MaxMessages
         return RunNewTurnAsync(cancellationToken);
     }
 
@@ -760,9 +761,10 @@ public sealed class AgentChatSession : IDisposable
                     : approval.State == AgentChatApprovalState.Denied ? AgentChatToolState.Running // the step is refused; the call goes on and returns the refusal
                     : AgentChatToolState.Cancelled;
             }
-            if (Status == AgentChatStatus.AwaitingApproval && IsBusy && _pending.Count == 0)
+            if (Status == AgentChatStatus.AwaitingApproval && _pending.Count == 0)
             {
-                Status = previous == AgentChatStatus.AwaitingApproval ? AgentChatStatus.Streaming : previous;
+                // Back to where the chat was: streaming within a request, idle when the bridge asked outside of one.
+                Status = previous != AgentChatStatus.AwaitingApproval ? previous : IsBusy ? AgentChatStatus.Streaming : AgentChatStatus.Idle;
             }
             NotifyNow();
         }
