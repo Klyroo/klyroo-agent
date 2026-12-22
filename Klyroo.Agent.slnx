@@ -11,6 +11,7 @@
     <Project Path="tests/Klyroo.Agent.Chat.Tests/Klyroo.Agent.Chat.Tests.csproj" />
   </Folder>
   <Folder Name="/examples/">
+    <Project Path="examples/AgentChatExample/AgentChatExample.csproj" />
     <Project Path="examples/HeadlessAgentExample/HeadlessAgentExample.csproj" />
   </Folder>
 </Solution>
