@@ -1,0 +1,112 @@
+@namespace Klyroo.Agent.Chat.Internal
+@using System.Text.Json
+@using Microsoft.Extensions.AI
+@inherits KlyComponentBase
+
+@* A tool call of an answer, as a KlyChatTool card: its name, its state, its input and output on demand, and the Approve and Deny buttons while it waits. *@
+<KlyChatTool Text="@Title" Suffix="@StateText" Loading="@(Part.State == AgentChatToolState.Running)" Error="@(Part.State == AgentChatToolState.Failed)"
+             Variant="ChatToolVariant.Card" Actions="@(_pending is null ? null : ApprovalFragment)"
+             data-kly-agent-tool="@Part.Name" data-tool-state="@StateValue">
+    @if (Template is not null)
+    {
+        @Template(Part)
+    }
+    else
+    {
+        <div class="@Slots["toolDetails"]">
+            @if (_input is not null)
+            {
+                <span class="@Slots["toolHeading"]">@Texts.ToolInput</span>
+                <pre tabindex="0" class="@Slots["toolJson"]" data-kly-agent-tool-input>@_input</pre>
+            }
+            @if (_output is not null)
+            {
+                <span class="@Slots["toolHeading"]">@Texts.ToolOutput</span>
+                <pre tabindex="0" class="@Slots["toolJson"]" data-kly-agent-tool-output>@_output</pre>
+            }
+        </div>
+    }
+</KlyChatTool>
+
+@code {
+    // A result can be a whole snapshot of the page: the card shows the start of it.
+    private const int MaxJson = 4000;
+
+    private static readonly JsonSerializerOptions Indented = new(AIJsonUtilities.DefaultOptions) { WriteIndented = true };
+
+    private AgentChatApproval? _pending;
+    private string? _input;
+    private string? _output;
+    private object? _formattedArguments;
+    private object? _formattedResult;
+
+    [Parameter, EditorRequired] public AgentChatToolPart Part { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired] public SlotSet Slots { get; set; } = default!;
+
+    [Parameter, EditorRequired] public AgentChatTexts Texts { get; set; } = default!;
+
+    [Parameter] public RenderFragment<AgentChatToolPart>? Template { get; set; }
+
+    [Parameter] public EventCallback<AgentChatApproval> OnApprove { get; set; }
+
+    [Parameter] public EventCallback<AgentChatApproval> OnDeny { get; set; }
+
+    // A parent re-renders the card for every update of the answer: the JSON is written again only when the call changed.
+    protected override void OnParametersSet()
+    {
+        _pending = Part.Approval is { State: AgentChatApprovalState.Pending } approval ? approval : null;
+        if (!ReferenceEquals(_formattedArguments, Part.Arguments))
+        {
+            _formattedArguments = Part.Arguments;
+            _input = Part.Arguments is { Count: > 0 } arguments ? Json(arguments) : null;
+        }
+        if (!ReferenceEquals(_formattedResult, Part.Result))
+        {
+            _formattedResult = Part.Result;
+            _output = Part.Result is null ? null : Json(Part.Result);
+        }
+    }
+
+    private string StateValue => Part.State switch
+    {
+        AgentChatToolState.Running => "running",
+        AgentChatToolState.AwaitingApproval => "awaiting-approval",
+        AgentChatToolState.Completed => "completed",
+        AgentChatToolState.Failed => "failed",
+        AgentChatToolState.Denied => "denied",
+        _ => "cancelled",
+    };
+
+    private string StateText => Part.State switch
+    {
+        AgentChatToolState.Running => Texts.ToolRunning,
+        AgentChatToolState.AwaitingApproval => Texts.ToolAwaitingApproval,
+        AgentChatToolState.Completed => Texts.ToolCompleted,
+        AgentChatToolState.Failed => Texts.ToolFailed,
+        AgentChatToolState.Denied => Texts.ToolDenied,
+        _ => Texts.ToolCancelled,
+    };
+
+    private static string Json(object value)
+    {
+        string text;
+        try
+        {
+            // Through the type information of the options, so trimming keeps what it needs; a type they do not know falls back to its text.
+            text = JsonSerializer.Serialize(value, Indented.GetTypeInfo(value.GetType()));
+        }
+        catch (Exception exception) when (exception is NotSupportedException or InvalidOperationException or JsonException)
+        {
+            text = value.ToString() ?? "";
+        }
+        return text.Length > MaxJson ? string.Concat(text.AsSpan(0, MaxJson), "\n…") : text;
+    }
+
+    private RenderFragment ApprovalFragment => __builder =>
+    {
+        <AgentChatApprovalView Approval="_pending!" Slots="Slots" Texts="Texts" OnApprove="OnApprove" OnDeny="OnDeny" />
+    };
+}

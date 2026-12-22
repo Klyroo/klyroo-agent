@@ -1,0 +1,71 @@
+@namespace Klyroo.Agent.Chat.Internal
+@inherits KlyComponentBase
+@implements IDisposable
+@inject IJSRuntime JS
+
+@* A code block of an answer. The code is text: Blazor encodes it. The copy button writes to the clipboard from .NET, so it waits for interactivity. *@
+<div class="@Slots["code"]" data-kly-agent-code data-language="@Language">
+    <div class="@Slots["codeHeader"]">
+        <span class="@Slots["codeLanguage"]">@Language</span>
+        <KlyButton Size="KlySize.Xs" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" Square
+                   Disabled="@(!RendererInfo.IsInteractive)"
+                   LeadingIcon="@RenderIcon(_copied ? Options.Icons.CopyCheck : Options.Icons.Copy, "size-4")"
+                   OnClick="CopyAsync" aria-label="@(_copied ? Texts.Copied : Texts.CopyCode)" data-kly-agent-copy />
+    </div>
+    <pre tabindex="0" class="@Slots["pre"]"><code class="@(Language is null ? null : "language-" + Language)">@Code</code></pre>
+    <span role="status" class="sr-only">@(_copied ? Texts.Copied : null)</span>
+</div>
+
+@code {
+    private bool _copied;
+    private CancellationTokenSource? _reset;
+
+    [Parameter, EditorRequired] public string Code { get; set; } = "";
+
+    [Parameter] public string? Language { get; set; }
+
+    [Parameter, EditorRequired] public SlotSet Slots { get; set; } = default!;
+
+    [Parameter, EditorRequired] public AgentChatTexts Texts { get; set; } = default!;
+
+    private async Task CopyAsync()
+    {
+        if (!await AgentChatClipboard.CopyAsync(JS, Code))
+        {
+            return;
+        }
+        _copied = true;
+        _reset?.Cancel();
+        _reset?.Dispose();
+        _reset = new CancellationTokenSource();
+        var token = _reset.Token;
+        _ = ResetAsync(token);
+    }
+
+    // "Copied" stays two seconds, then the button offers to copy again.
+    private async Task ResetAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), token);
+            await InvokeAsync(() =>
+            {
+                _copied = false;
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        _reset?.Cancel();
+        _reset?.Dispose();
+        _reset = null;
+    }
+}

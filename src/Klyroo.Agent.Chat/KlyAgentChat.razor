@@ -1,0 +1,88 @@
+@namespace Klyroo.Agent.Chat
+@inherits KlyComponentBase
+@implements IDisposable
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+
+@*
+    A streaming chat over an AgentChatSession, drawn with the chat components of Klyroo.UI:
+    - KlyChatMessages keeps the latest message in view and announces an answer once it is complete (its log is aria-live="off", so tokens are never read);
+      this component adds a polite region of its own for what the list does not announce: an approval that waits, an answer that was stopped;
+    - KlyChatPrompt sends on Enter (Shift+Enter adds a line) and turns its button into Stop while the answer streams; Escape anywhere in the chat stops too;
+    - the session raises Changed at most every UpdateInterval while tokens stream, so a Blazor Server circuit renders a few times per second, not per token.
+    Static server rendering cannot stream: it shows a placeholder instead.
+*@
+@if (_static)
+{
+    <div data-kly-agent-chat data-static role="note" class="@_slots["placeholder"]" @attributes="AdditionalAttributes">
+        <p class="@_slots["placeholderTitle"]">@Texts.StaticTitle</p>
+        <p class="@_slots["placeholderText"]">@Texts.StaticDescription</p>
+    </div>
+}
+else
+{
+    <div data-kly-agent-chat data-status="@StatusValue" class="@_slots["root"]" @onkeydown="EscapeHandler" @attributes="AdditionalAttributes">
+        <KlyChatMessages Status="ListStatus" Label="@Label" Error="ErrorFragment" Class="@_slots["messages"]">
+            @if (_session.Messages.Count == 0 && _session.PendingApprovals.Count == 0)
+            {
+                @if (EmptyContent is not null)
+                {
+                    @EmptyContent
+                }
+                else
+                {
+                    <p class="@_slots["empty"]" data-kly-agent-empty>@Texts.Empty</p>
+                }
+            }
+            @foreach (var message in _session.Messages)
+            {
+                if (message.Role == AgentChatRole.User)
+                {
+                    <KlyChatMessage @key="message.Id" Role="ChatRole.User" Text="@message.Text" Actions="@UserActions(message)" data-kly-agent-message="user" />
+                }
+                else if (message.Parts.Count > 0 || message.IsStopped)
+                {
+                    <KlyChatMessage @key="message.Id" Role="ChatRole.Assistant" Streaming="message.IsStreaming" Actions="@AssistantActions(message)" data-kly-agent-message="assistant">
+                        @foreach (var part in message.Parts)
+                        {
+                            switch (part)
+                            {
+                                case AgentChatTextPart text:
+                                    <KlyAgentMarkdown @key="part.Id" Text="@text.Text" Ui="Ui" />
+                                    break;
+                                case AgentChatReasoningPart reasoning:
+                                    <KlyChatReasoning @key="part.Id" Text="@reasoning.Text" Streaming="@(message.IsStreaming && ReferenceEquals(part, message.Parts[^1]))" />
+                                    break;
+                                case AgentChatToolPart tool:
+                                    <AgentChatToolView @key="part.Id" Part="tool" Title="@TitleOf(tool)" Slots="_slots" Texts="Texts" Template="ToolTemplate"
+                                                       OnApprove="ApproveAsync" OnDeny="DenyAsync" />
+                                    break;
+                            }
+                        }
+                        @if (message.IsStopped)
+                        {
+                            <p class="@_slots["stopped"]" data-kly-agent-stopped>@Texts.Stopped</p>
+                        }
+                    </KlyChatMessage>
+                }
+            }
+            @foreach (var approval in _session.PendingApprovals)
+            {
+                if (!IsShownOnAPart(approval))
+                {
+                    <AgentChatApprovalView @key="approval.Id" Approval="approval" Slots="_slots" Texts="Texts" OnApprove="ApproveAsync" OnDeny="DenyAsync" />
+                }
+            }
+        </KlyChatMessages>
+        <div role="status" aria-live="polite" aria-atomic="true" class="@_slots["announcer"]" data-kly-agent-announcer>@_announcement</div>
+        @if (_editing)
+        {
+            <div class="@_slots["editing"]" data-kly-agent-editing>
+                <span>@Texts.Editing</span>
+                <KlyButton Size="KlySize.Xs" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" OnClick="CancelEdit" data-kly-agent-cancel-edit>@Texts.CancelEdit</KlyButton>
+            </div>
+        }
+        <KlyChatPrompt Status="PromptStatus" OnSubmit="SubmitAsync" OnStop="Stop" OnReload="RetryHandler" Value="@_draft"
+                       Placeholder="@Placeholder" Label="@PromptLabel" Autofocus="Autofocus" Disabled="Disabled" Footer="PromptFooter" Class="@_slots["prompt"]" />
+    </div>
+}
