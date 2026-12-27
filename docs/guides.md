@@ -9,7 +9,7 @@ Samples use `agent` for an `AgentBridgeService` and `form` for a `FormController
 - [Import a spreadsheet through the agent](#import-a-spreadsheet-through-the-agent)
 - [Expose the operations as LLM tools](#expose-the-operations-as-llm-tools)
 - [Use the bridge with Microsoft.Extensions.AI](#use-the-bridge-with-microsoftextensionsai)
-- [Add an in-page chat in the same Blazor circuit](#add-an-in-page-chat-in-the-same-blazor-circuit)
+- [Add an in-page chat in the same Blazor circuit](#add-an-in-page-chat-in-the-same-blazor-circuit) (or use [KlyAgentChat](chat.md))
 - [Log what the agent changed](#log-what-the-agent-changed)
 - [Use the browser runtime and WebMCP](#use-the-browser-runtime-and-webmcp)
 - [Keep an undo history](#keep-an-undo-history)
@@ -270,7 +270,13 @@ step needs it. Instead it splits the work in two:
 
 If your own code already decides, for example an `AllowPolicy` that asks the user in your UI, ask for three functions
 only: `agent.AsAIFunctions(new AgentAIFunctionOptions { Confirmation = AgentConfirmationMode.UseBridgePolicy })`.
-`act` then passes every step to `AllowPolicy`, and refuses flagged steps while it is `null`.
+`act` then passes every step to `AllowPolicy`, and refuses flagged steps while it is `null`. To ask the user in your UI, prefer
+`AllowPolicyAsync`, which also receives the token of the chat turn: when the user stops the chat or leaves the page, the pending
+question is cancelled instead of waiting forever.
+
+```csharp
+agent.AllowPolicyAsync = async (step, confirm, token) => !confirm || await approvalDialog.AskAsync(step, token);
+```
 
 The functions return JSON. Malformed arguments return an object with an `error` field instead of throwing, and a
 rejected value (a select option that does not exist, a number out of range) comes back as `ok: false` with the reason,
@@ -279,6 +285,8 @@ which the model can read and retry.
 ## Add an in-page chat in the same Blazor circuit
 
 Goal: a chat box in the page whose assistant sees and edits the very forms the user is looking at.
+
+The `KlyAgentChat` component of the `Klyroo.Agent.Chat` package does all of this, with streaming, Stop, Markdown, tool cards, inline Approve and Deny, Retry, Regenerate and Edit: `<KlyAgentChat Bridge="Agent" />`. See [Add a streaming chat with KlyAgentChat](chat.md). The rest of this section builds a minimal chat by hand, to show what the bridge needs from one.
 
 `AgentBridgeService` is scoped, so every component of a Blazor Server circuit, the chat included, shares one instance
 with the controllers registered on the page. Register the services once. The base `IChatClient` comes from your
@@ -297,6 +305,7 @@ Reject buttons:
 @using Klyroo.Agent
 @using Klyroo.Agent.AI
 @using Microsoft.Extensions.AI
+@implements IDisposable
 @inject AgentBridgeService Agent
 @inject IChatClient BaseClient
 
@@ -317,9 +326,16 @@ else
 {
     <input @bind="_draft" @onkeyup="OnKeyUp" disabled="@_busy" />
 }
+@if (_error is not null)
+{
+    <p role="alert">@_error</p>
+}
 
 @code {
+    // Cancelled when the user leaves the page, so the model call and a run of steps stop with the circuit.
+    private readonly CancellationTokenSource _cts = new();
     private readonly List<ChatMessage> _history = [];
+    private string? _error;
     private IChatClient _chat = default!;
     private ChatOptions _options = default!;
     private ToolApprovalRequestContent? _pending;
@@ -351,21 +367,38 @@ else
     private async Task RunAsync()
     {
         _busy = true;
+        _error = null;
         try
         {
-            var response = await _chat.GetResponseAsync(_history, _options);
+            var response = await _chat.GetResponseAsync(_history, _options, _cts.Token);
             _history.AddRange(response.Messages);
             _pending = response.Messages.SelectMany(m => m.Contents).OfType<ToolApprovalRequestContent>().FirstOrDefault();
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            // The user left the page.
+        }
+        catch (Exception)
+        {
+            // A rate limit, a timeout or a network error of the provider: an exception that escapes an event handler ends the circuit.
+            _error = "The assistant is not available right now. Try again in a moment.";
         }
         finally
         {
             _busy = false;
         }
     }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
 }
 ```
 
-Each tool call runs on the server inside the circuit, so a field the assistant sets updates the page through the
+The token passed to `GetResponseAsync` reaches the tool calls: when the user leaves the page, a run of `act` steps stops
+before its next step (the steps that ran stay applied). Each tool call runs on the server inside the circuit, so a field the assistant sets updates the page through the
 `Changed` event of its controller, as long as the page calls `InvokeAsync(StateHasChanged)` from it, as the component in
 [Getting started](getting-started.md#5-use-it-from-blazor) does. The user sees the form change while the assistant
 works, and a submit waits for the Approve button. Register `Observe` as shown below to keep an audit trail of what the
@@ -385,8 +418,8 @@ using var subscription = agent.Observe(change =>
 
 Password and one-time-code values reach the callback as `[redacted]`. Only changes made through `ActAsync` are
 reported, so edits a user types into the page do not appear. The callback runs synchronously inside `ActAsync`, so
-keep it fast. An exception it throws is ignored, so it cannot end the run or keep other subscribers from being
-called; catch and log inside the callback if you need to know about it.
+keep it fast. An exception it throws is logged to `Logger` as a warning, with the exception; it cannot end the run or keep
+other subscribers from being called.
 
 ## Use the browser runtime and WebMCP
 
@@ -401,7 +434,7 @@ your controllers.
   import { createAgent } from '/_content/Klyroo.Agent/klyroo-agent.js';
 
   const agent = createAgent({
-    // Return false to refuse a step. step.confirm is true for elements marked data-agent-confirm.
+    // Return false to refuse a step. step.confirm is true for elements marked data-agent-confirm and for buttons that submit a form.
     allow: async (step) => !step.confirm || window.confirm(`Allow ${step.action} on ${step.ref}?`),
   });
 
@@ -413,10 +446,13 @@ your controllers.
 </script>
 ```
 
-Elements marked `data-agent-confirm` are refused unless `allow` is set and returns exactly `true`; `createAgent({ root })`
+Elements marked `data-agent-confirm`, and buttons that submit a form, are refused unless `allow` is set and returns exactly `true`.
+Mark a submit button that needs no confirmation (a search form) with `data-agent-no-confirm`, on it or on an ancestor, or turn the rule off with
+`createAgent({ confirmSubmit: false })`; `data-agent-confirm` still wins. `createAgent({ root })`
 limits the agent to one subtree; `act` also refuses readonly elements and actions the snapshot does not list; `act` also refuses disabled and hidden elements and
-returns `{ ok: false, error }` when an action throws. Mark a field with `data-agent-redact` to hide its value in snapshots and observed changes; password inputs and
-`kly-pin-input` are redacted automatically. `registerWebMcp` does nothing when the browser has no `modelContext`
+returns `{ ok: false, error }` when an action throws, with a generic error; the exception goes to `createAgent({ onError: (err, step) => ... })`, by default `console.error`. Mark a field with `data-agent-redact` to hide its value in snapshots and observed changes; password inputs,
+fields whose `autocomplete` is `current-password`, `new-password` or `one-time-code` (so a password shown as text stays hidden)
+and `kly-pin-input` are redacted automatically. `registerWebMcp` does nothing when the browser has no `modelContext`
 with a `registerTool` function. See [Concepts](concepts.md#the-browser-runtime) for what the module discovers.
 
 ## Keep an undo history

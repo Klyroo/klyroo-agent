@@ -1,0 +1,24 @@
+@page "/"
+@inject AgentBridgeService Agent
+
+<PageTitle>KlyAgentChat</PageTitle>
+
+<main class="page">
+    <h1>Order assistant</h1>
+    @*
+        Everything the guide used to build by hand: streaming with Stop and Escape, Markdown, tool calls, Approve and Deny, Retry, Regenerate, Edit.
+        The bridge gives the model the snapshot, query and act tools of this page; SimulatedChatClient also offers its own tools.
+    *@
+    <KlyAgentChat Bridge="Agent"
+                  Tools="SimulatedChatClient.Tools"
+                  SystemPrompt="You help the user with their orders. Ask before you place one."
+                  MaxMessages="60"
+                  Autofocus
+                  Class="chat">
+        <EmptyContent>
+            <p class="hint">
+                Try “What is the status of order 1042?”, “Show me some code”, “Place an order for 3 mugs” or “fail” to see an error.
+            </p>
+        </EmptyContent>
+    </KlyAgentChat>
+</main>

@@ -90,6 +90,8 @@ dotnet format Klyroo.Agent.slnx --include src/ tests/   # fix formatting of the 
 node --test packages/agent/test/act.test.mjs           # only after a change to the browser runtime
 ```
 
+`src/Klyroo.Agent.Chat/wwwroot/klyroo-agent-chat.css` is generated: after adding or removing a Tailwind class in `src/Klyroo.Agent.Chat`, run `build/build-css.sh` and commit the result with the change.
+
 The build treats warnings as errors and nullable reference types are enabled everywhere: fix a warning instead of suppressing it, and justify any `#pragma` or `[SuppressMessage]` in the code. CI reports formatting without failing the build yet, so format the files you touch.
 
 ## The browser runtime

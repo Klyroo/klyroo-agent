@@ -53,6 +53,7 @@ The [playground](https://klyroo.xyz/playground/agent/) is a simulation with no m
 - **Observe**: `Observe` delivers one `ObservedChange` per successful step, with the previous and new value.
 - **Tool definitions**: `GetToolDefinitions` returns the `snapshot`, `query` and `act` tool descriptions, with read-only and consequential hints and the JSON schema of the arguments, and `InvokeToolAsync` runs a call from its raw JSON arguments and returns an `AgentToolResult`.
 - **Microsoft.Extensions.AI**: `Klyroo.Agent.AI` turns the bridge into `AIFunction` instances for any `IChatClient`, with an approval step for confirmation-required actions.
+- **Chat UI**: `KlyAgentChat` of `Klyroo.Agent.Chat` is a streaming chat for any `IChatClient`, built on the chat components of Klyroo.UI: Stop and Escape, safe Markdown, tool calls, inline Approve and Deny for the bridge, Retry, Regenerate, Edit, a bounded history, a live region and twelve locales. Its state, `AgentChatSession`, works without a UI.
 - **Browser runtime**: a separate JavaScript module (`klyroo-agent.js`) offers the same three operations over the DOM and can register them with WebMCP when the browser provides it.
 
 ## Packages
@@ -62,6 +63,7 @@ The [playground](https://klyroo.xyz/playground/agent/) is a simulation with no m
 | [`Klyroo.Agent.Core`](https://www.nuget.org/packages/Klyroo.Agent.Core) | The data types of the bridge (`AgentActStep`, `AgentArgument`, `AgentValue`, `AgentActResult`, `AgentToolResult`, `ObservedChange`, ...) and `UndoStack<T>`. No dependencies, NativeAOT compatible. |
 | [`Klyroo.Agent`](https://www.nuget.org/packages/Klyroo.Agent) | `AgentBridgeService`, `AddKlyrooAgent()`, and the browser runtime served from `_content/Klyroo.Agent/`. Depends on `Klyroo.Agent.Core`, `Klyroo.Form.Core`, `Klyroo.Dashboard.Core` and `Klyroo.Spreadsheet.Core`. |
 | [`Klyroo.Agent.AI`](https://www.nuget.org/packages/Klyroo.Agent.AI) | `AsAIFunctions()`: the bridge as `Microsoft.Extensions.AI` functions, with approval for confirmation-required actions. Depends on `Klyroo.Agent` and `Microsoft.Extensions.AI.Abstractions`. |
+| [`Klyroo.Agent.Chat`](https://www.nuget.org/packages/Klyroo.Agent.Chat) | `KlyAgentChat`, the chat component, and `KlyAgentMarkdown`. Depends on `Klyroo.Agent.AI`, `Klyroo.UI` and `Markdig`. |
 | [`@klyroo/agent`](https://github.com/klyroo/klyroo-agent/blob/main/packages/agent/README.md) | Source of the browser runtime (npm package manifest). Not published to npm; the same file ships inside `Klyroo.Agent`. |
 
 ## Prerequisites
@@ -154,6 +156,7 @@ In a Blazor component, inject the scoped service instead of creating one, as sho
 | [Getting started](https://github.com/klyroo/klyroo-agent/blob/main/docs/getting-started.md) | Step-by-step first integration |
 | [Guides](https://github.com/klyroo/klyroo-agent/blob/main/docs/guides.md) | Task-oriented recipes |
 | [Concepts](https://github.com/klyroo/klyroo-agent/blob/main/docs/concepts.md) | How the library works |
+| [Chat](https://github.com/klyroo/klyroo-agent/blob/main/docs/chat.md) | A streaming chat with `KlyAgentChat` |
 | [Platforms](https://github.com/klyroo/klyroo-agent/blob/main/docs/platforms.md) | Render modes, .NET MAUI, NativeAOT |
 | [API reference](https://github.com/klyroo/klyroo-agent/blob/main/docs/api-reference.md) | Every public type and member |
 | [FAQ](https://github.com/klyroo/klyroo-agent/blob/main/docs/faq.md) | Troubleshooting and limitations |

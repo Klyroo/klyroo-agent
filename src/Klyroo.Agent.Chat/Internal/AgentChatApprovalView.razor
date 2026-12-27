@@ -1,0 +1,38 @@
+@namespace Klyroo.Agent.Chat.Internal
+@inherits KlyComponentBase
+
+@* The question of an approval: what the assistant wants to do, step by step, and the Approve and Deny buttons. *@
+<div class="@Slots["approval"]" role="group" aria-label="@Texts.ApprovalQuestion" data-kly-agent-approval="@Approval.Id">
+    <p class="@Slots["approvalQuestion"]">@Texts.ApprovalQuestion</p>
+    @if (Approval.Steps.Count > 0)
+    {
+        <ul class="@Slots["approvalSteps"]">
+            @foreach (var step in Approval.Steps)
+            {
+                <li>
+                    @string.Format(FormatCulture, Texts.ApprovalStep, step.Action, step.Ref)
+                    @if (step.Args is { Count: > 0 } args)
+                    {
+                        @(" ")<code>@string.Join(", ", args.Select(a => a.Json.GetRawText()))</code>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    <div class="@Slots["approvalActions"]">
+        <KlyButton Size="KlySize.Sm" Color="KlyColor.Primary" OnClick="@(() => OnApprove.InvokeAsync(Approval))" data-kly-agent-approve>@Texts.Approve</KlyButton>
+        <KlyButton Size="KlySize.Sm" Color="KlyColor.Neutral" Variant="ButtonVariant.Outline" OnClick="@(() => OnDeny.InvokeAsync(Approval))" data-kly-agent-deny>@Texts.Deny</KlyButton>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AgentChatApproval Approval { get; set; } = default!;
+
+    [Parameter, EditorRequired] public SlotSet Slots { get; set; } = default!;
+
+    [Parameter, EditorRequired] public AgentChatTexts Texts { get; set; } = default!;
+
+    [Parameter] public EventCallback<AgentChatApproval> OnApprove { get; set; }
+
+    [Parameter] public EventCallback<AgentChatApproval> OnDeny { get; set; }
+}

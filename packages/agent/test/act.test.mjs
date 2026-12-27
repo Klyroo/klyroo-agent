@@ -106,21 +106,44 @@ test('a hidden component, or one inside a closed dialog, is refused', async () =
   assert.equal(hidden.clicks + inner.clicks, 0);
 });
 
-test('an exception thrown by the action becomes a failed result', async () => {
+test('an exception thrown by the action becomes a failed result, and its text goes to onError, not to the model', async () => {
   const b = button('Boom');
   b.throwOnClick = true;
-  const result = await createAgent().act({ steps: [{ ref: 'Boom', action: 'press' }] });
+  const errors = [];
+  const result = await createAgent({ onError: (err, step) => errors.push([err.message, step.ref]) })
+    .act({ steps: [{ ref: 'Boom', action: 'press' }] });
   assert.equal(result.ok, false);
-  assert.match(result.error, /failed: handler exploded/);
+  assert.match(result.error, /failed: the application reported an error\./);
+  assert.doesNotMatch(result.error, /exploded/);
+  assert.deepEqual(errors, [['handler exploded', 'Boom']]);
 });
 
 test('an exception thrown by a policy becomes a failed result and nothing runs', async () => {
   const b = button('Go');
-  const result = await createAgent({ allow: () => { throw new Error('policy down'); } })
+  const errors = [];
+  const result = await createAgent({ allow: () => { throw new Error('policy down at /srv/app'); }, onError: (err) => errors.push(err.message) })
     .act({ steps: [{ ref: 'Go', action: 'press' }] });
   assert.equal(result.ok, false);
-  assert.match(result.error, /policy down/);
+  assert.match(result.error, /the application reported an error/);
+  assert.doesNotMatch(result.error, /srv/);
+  assert.deepEqual(errors, ['policy down at /srv/app']);
   assert.equal(b.clicks, 0);
+});
+
+test('without onError, the exception goes to console.error', async () => {
+  const b = button('Boom');
+  b.throwOnClick = true;
+  const original = console.error;
+  const logged = [];
+  console.error = (...args) => logged.push(args);
+  try {
+    const result = await createAgent().act({ steps: [{ ref: 'Boom', action: 'press' }] });
+    assert.equal(result.ok, false);
+  } finally {
+    console.error = original;
+  }
+  assert.equal(logged.length, 1);
+  assert.ok(logged[0].some((a) => a instanceof Error && a.message === 'handler exploded'));
 });
 
 test('a confirmation-required component is refused when no policy is set', async () => {
@@ -368,4 +391,155 @@ test('sensitive inputs refuse writes by default and never reflect values into HT
   assert.equal(observed.length, 1);
   assert.equal(observed[0].value, '[redacted]');
   assert.equal(observed[0].previous, '[redacted]');
+});
+
+test('one-time codes and passwords shown as text stay sensitive through their autocomplete token', async () => {
+  // A "show password" button turns the input into type="text"; the autocomplete token still says what it holds.
+  const shown = input('Password', { type: 'text', autocomplete: 'current-password' });
+  shown.value = 'hunter2';
+  const created = input('New password', { autocomplete: 'section-signup new-password' });
+  created.value = 'correct horse';
+  const otp = input('Code', { inputmode: 'numeric', autocomplete: 'one-time-code' });
+  otp.value = '123456';
+  const email = input('Email', { autocomplete: 'email' });
+  email.value = 'ada@example.com';
+
+  const agent = createAgent();
+  const snap = agent.snapshot();
+  assert.equal(snap.find((i) => i.label === 'Password').value, '[redacted]');
+  assert.equal(snap.find((i) => i.label === 'New password').value, '[redacted]');
+  assert.equal(snap.find((i) => i.label === 'Code').value, '[redacted]');
+  assert.equal(snap.find((i) => i.label === 'Email').value, 'ada@example.com');
+
+  const blocked = await agent.act({ steps: [{ ref: 'Code', action: 'setValue', args: ['000000'] }] });
+  assert.equal(blocked.ok, false);
+  assert.match(blocked.error, /sensitive data/);
+  assert.equal(otp.value, '123456');
+  assert.equal((await agent.act({ steps: [{ ref: 'Email', action: 'setValue', args: ['grace@example.com'] }] })).ok, true);
+});
+
+test('setValue on a native select refuses a value that is not one of its options and changes nothing', async () => {
+  const select = new globalThis.HTMLSelectElement('select', { 'aria-label': 'Country' });
+  select.options = [{ value: 'fr', text: 'France' }, { value: 'de', text: 'Germany' }];
+  select.value = 'fr';
+  page.push(select);
+  const agent = createAgent();
+
+  const unknown = await agent.act({ steps: [{ ref: 'Country', action: 'setValue', args: ['atlantis'] }] });
+  assert.equal(unknown.ok, false);
+  assert.match(unknown.error, /"atlantis" is not an option of "Country"/);
+  assert.equal(select.value, 'fr');
+
+  const known = await agent.act({ steps: [{ ref: 'Country', action: 'setValue', args: ['de'] }] });
+  assert.equal(known.ok, true, known.error);
+  assert.equal(select.value, 'de');
+});
+
+function submitButton(label, attrs = {}, parent = null) {
+  const form = new FakeElement('form', {}, parent);
+  const el = button(label, attrs, form);
+  el.type = 'submit';
+  el.form = form;
+  return el;
+}
+
+test('pressing a button that submits a form needs confirmation by default, like a .NET form submit', async () => {
+  const send = submitButton('Send');
+  const agent = createAgent();
+  assert.equal(agent.snapshot().find((i) => i.label === 'Send').confirmRequired, true);
+
+  const refused = await agent.act({ steps: [{ ref: 'Send', action: 'press' }] });
+  assert.equal(refused.ok, false);
+  assert.match(refused.error, /needs confirmation/);
+  assert.equal(send.clicks, 0);
+
+  const seen = [];
+  const approved = await createAgent({ allow: (step) => { seen.push(step.confirm); return true; } })
+    .act({ steps: [{ ref: 'Send', action: 'press' }] });
+  assert.equal(approved.ok, true, approved.error);
+  assert.deepEqual(seen, [true]);
+  assert.equal(send.clicks, 1);
+});
+
+test('a plain button, or a submit button outside any form, needs no confirmation', async () => {
+  const plain = button('Preview');
+  plain.type = 'button';
+  plain.form = new FakeElement('form');
+  const orphan = button('Orphan');
+  orphan.type = 'submit';
+  orphan.form = null;
+  const result = await createAgent().act({ steps: [{ ref: 'Preview', action: 'press' }, { ref: 'Orphan', action: 'press' }] });
+  assert.equal(result.ok, true, result.error);
+  assert.equal(plain.clicks + orphan.clicks, 2);
+});
+
+test('data-agent-no-confirm or confirmSubmit: false lets the agent press a submit button without a policy', async () => {
+  const search = submitButton('Search', { 'data-agent-no-confirm': '' });
+  const filters = new FakeElement('div', { 'data-agent-no-confirm': '' });
+  const apply = submitButton('Apply', {}, filters);
+  const send = submitButton('Send');
+
+  const agent = createAgent();
+  assert.equal(agent.snapshot().find((i) => i.label === 'Search').confirmRequired, false);
+  const optedOut = await agent.act({ steps: [{ ref: 'Search', action: 'press' }, { ref: 'Apply', action: 'press' }] });
+  assert.equal(optedOut.ok, true, optedOut.error);
+  assert.equal((await agent.act({ steps: [{ ref: 'Send', action: 'press' }] })).ok, false);
+
+  const relaxed = await createAgent({ confirmSubmit: false }).act({ steps: [{ ref: 'Send', action: 'press' }] });
+  assert.equal(relaxed.ok, true, relaxed.error);
+  assert.equal(search.clicks + apply.clicks + send.clicks, 3);
+});
+
+test('data-agent-confirm still wins over the opt-out of submit buttons', async () => {
+  const pay = submitButton('Pay', { 'data-agent-confirm': '', 'data-agent-no-confirm': '' });
+  const result = await createAgent({ confirmSubmit: false }).act({ steps: [{ ref: 'Pay', action: 'press' }] });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /needs confirmation/);
+  assert.equal(pay.clicks, 0);
+});
+
+test('an empty ref is refused instead of matching an element without a label', async () => {
+  const unlabeled = new FakeElement('button', {});
+  page.push(unlabeled);
+  for (const ref of ['', '   ']) {
+    const result = await createAgent().act({ steps: [{ ref, action: 'press' }] });
+    assert.equal(result.ok, false);
+    assert.match(result.error, /a step needs a ref or a label/);
+  }
+  assert.equal(unlabeled.clicks, 0);
+});
+
+test('a label shared with a hidden element addresses the shown one, in act and in query', async () => {
+  const hidden = button('Save', { hidden: '' });
+  const shown = button('Save');
+  const agent = createAgent();
+
+  const result = await agent.act({ steps: [{ ref: 'Save', action: 'press' }] });
+  assert.equal(result.ok, true, result.error);
+  assert.equal(shown.clicks, 1);
+  assert.equal(hidden.clicks, 0);
+  const [match] = await agent.query({ within: 'Save' });
+  assert.equal(match.ref, agent.snapshot().find((i) => i.label === 'Save' && !i.offPage).ref);
+});
+
+test('query within finds an exact ref before an earlier element whose label reads like it', async () => {
+  const decoy = button('placeholder');
+  const target = button('Target');
+  const agent = createAgent();
+  const targetRef = agent.snapshot().find((i) => i.label === 'Target').ref;
+  decoy.attrs['aria-label'] = targetRef;
+  decoy.textContent = targetRef;
+
+  const [match] = await agent.query({ within: targetRef });
+  assert.equal(match.ref, targetRef);
+  const result = await agent.act({ steps: [{ ref: targetRef, action: 'press' }] });
+  assert.equal(result.ok, true, result.error);
+  assert.equal(target.clicks, 1);
+});
+
+test('a truncated snapshot ends with how many elements were left out and the total', () => {
+  for (let i = 0; i < 105; i++) button(`B${i}`);
+  const items = createAgent().snapshot();
+  assert.equal(items.length, 101);
+  assert.deepEqual(items[100], { more: 5, total: 105 });
 });

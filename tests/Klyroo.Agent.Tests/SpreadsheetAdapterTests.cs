@@ -478,4 +478,42 @@ public sealed class SpreadsheetAdapterTests
         var page = Assert.Single(agent.Query(new AgentQueryRequest { Within = "people", Collection = "rows", Limit = 25 }));
         Assert.Equal(3, page.Total);
     }
+
+    [Fact]
+    public async Task After_a_partial_import_the_steps_the_importer_ignores_fail_instead_of_reporting_success()
+    {
+        // The host accepts Ada (row 2) and rejects Linus (row 4): the accepted row is final and the mapping is locked.
+        var importer = new SpreadsheetImporter<PersonRow>(TestSheets.People(onSubmit: rows =>
+            Task.FromResult<IReadOnlyList<SpreadsheetRejectedRow>?>(
+                [.. rows.Where(r => r.RowNumber == 4).Select(r => new SpreadsheetRejectedRow(r.Index, "Kernel team is full."))])));
+        importer.LoadText("Full name;Years;Team\nAda;36;Engine\nGrace;abc;Engine\nLinus;54;Kernel", "people.csv");
+        var agent = new AgentBridgeService { AllowPolicy = (_, _) => Task.FromResult(true) };
+        agent.RegisterSpreadsheet(importer);
+        Assert.True((await Act(agent, "answerValue", "Team", "Kernel", "map", "ops")).Ok);
+        Assert.True((await Act(agent, "discardRows", 3)).Ok);
+        Assert.False((await Act(agent, "submit")).Ok);
+        Assert.True(importer.MappingLocked);
+        var mapping = importer.Fields.Select(f => (f.Column.Key, f.HeaderIndex)).ToList();
+
+        var assign = await Act(agent, "assignColumn", "Name", "Years");
+        Assert.False(assign.Ok);
+        Assert.Contains("already imported", assign.Error);
+        Assert.False((await Act(agent, "ignoreColumn", "Age")).Ok);
+        Assert.False((await Act(agent, "resetColumn", "Age")).Ok);
+        Assert.False((await Act(agent, "answerValue", "Team", "Kernel", "leaveEmpty")).Ok);
+        Assert.Equal(mapping, importer.Fields.Select(f => (f.Column.Key, f.HeaderIndex)).ToList());
+
+        var editAccepted = await Act(agent, "editCell", 2, "name", "Ada L.");
+        Assert.False(editAccepted.Ok);
+        Assert.Contains("row 2", editAccepted.Error);
+        Assert.Equal("Ada", importer.AllRows[0].Cells["name"].Text);
+        Assert.False((await Act(agent, "discardRows", 2)).Ok);
+        Assert.False((await Act(agent, "restoreRows", 2)).Ok);
+        Assert.DoesNotContain(importer.DiscardedRows, r => r.RowNumber == 2);
+
+        // The rejected row is still the user's to fix.
+        var editRejected = await Act(agent, "editCell", 4, "name", "Linus T.");
+        Assert.True(editRejected.Ok, editRejected.Error);
+        Assert.Equal("Linus T.", importer.AllRows[2].Cells["name"].Text);
+    }
 }

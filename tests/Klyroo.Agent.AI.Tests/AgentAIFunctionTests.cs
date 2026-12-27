@@ -339,4 +339,85 @@ public sealed class AgentAIFunctionTests
         Assert.Contains("act_with_approval", result.GetProperty("error").GetString());
         Assert.Equal(0, setup.Submits);
     }
+
+    [Fact]
+    public async Task The_token_of_the_chat_turn_stops_a_run_of_steps()
+    {
+        var setup = WithCountedSubmit();
+        var functions = setup.Bridge.AsAIFunctions(new AgentAIFunctionOptions { Confirmation = AgentConfirmationMode.UseBridgePolicy });
+        using var cts = new CancellationTokenSource();
+        // The user stops the chat while the approval of the submit is pending.
+        setup.Bridge.AllowPolicy = (_, confirm) =>
+        {
+            if (confirm) cts.Cancel();
+            return Task.FromResult(true);
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await Function(functions, "act").Run(Args("""
+            { "steps": [
+                { "ref": "Amount", "action": "setValue", "args": [10] },
+                { "ref": "Refund", "action": "submit" },
+                { "ref": "Reason", "action": "setValue", "args": ["late"] }
+            ] }
+            """), cts.Token));
+
+        Assert.Equal(10.0, setup.Form.GetValue("amount"));
+        Assert.Equal(0, setup.Submits);
+        Assert.Null(setup.Form.GetValue("reason"));
+    }
+
+    [Fact]
+    public async Task The_token_of_the_chat_turn_reaches_AllowPolicyAsync_and_cancels_a_pending_approval()
+    {
+        var setup = WithCountedSubmit();
+        var functions = setup.Bridge.AsAIFunctions(new AgentAIFunctionOptions { Confirmation = AgentConfirmationMode.UseBridgePolicy });
+        using var cts = new CancellationTokenSource();
+        var asked = new TaskCompletionSource();
+        setup.Bridge.AllowPolicyAsync = async (_, confirm, token) =>
+        {
+            if (!confirm) return true;
+            asked.SetResult();
+            await Task.Delay(Timeout.Infinite, token);
+            return true;
+        };
+
+        var call = Function(functions, "act").Run(Args("""{ "steps": [ { "ref": "Refund", "action": "submit" } ] }"""), cts.Token).AsTask();
+        await asked.Task.WaitAsync(TestContext.Current.CancellationToken);
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        Assert.Equal(0, setup.Submits);
+    }
+
+    [Fact]
+    public async Task A_truncated_snapshot_ends_with_how_many_components_were_left_out()
+    {
+        var bridge = new AgentBridgeService();
+        bridge.RegisterForm(new DynamicFormController(new DynamicFormSchema
+        {
+            FormKey = "big",
+            Title = "Big",
+            Fields = [.. Enumerable.Range(1, 120).Select(i => new DynamicFieldSchema { Key = $"f{i}", Label = $"Field {i}" })],
+        }), confirmSubmit: false);
+        var snapshot = Function(bridge.AsAIFunctions(), "snapshot");
+
+        var json = (JsonElement)(await snapshot.Run(Args("{}")))!;
+
+        // 121 components (120 fields and the form): 100 listed, then one item that says what is missing, as klyroo-agent.js does.
+        Assert.Equal(101, json.GetArrayLength());
+        var last = json[100];
+        Assert.Equal(21, last.GetProperty("more").GetInt32());
+        Assert.Equal(121, last.GetProperty("total").GetInt32());
+        Assert.False(last.TryGetProperty("ref", out _));
+        Assert.All(json.EnumerateArray().Take(100), item => Assert.True(item.TryGetProperty("ref", out _)));
+    }
+
+    [Fact]
+    public async Task A_snapshot_that_fits_has_no_extra_item()
+    {
+        var setup = WithCountedSubmit();
+        var json = (JsonElement)(await Function(setup.Bridge.AsAIFunctions(), "snapshot").Run(Args("{}")))!;
+
+        Assert.All(json.EnumerateArray(), item => Assert.True(item.TryGetProperty("ref", out _)));
+    }
 }

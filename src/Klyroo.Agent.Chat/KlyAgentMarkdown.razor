@@ -1,0 +1,47 @@
+@namespace Klyroo.Agent.Chat
+@inherits KlyComponentBase
+
+@*
+    Markdown of a model, rendered by AgentChatMarkdown: raw HTML shown as text, links limited to http, https and mailto, no images, headings from h3.
+    The HTML of AgentChatMarkdown is the only markup written as is; code blocks are written here, as text, with a copy button.
+*@
+<div data-kly-agent-markdown class="@_slots["markdown"]" @attributes="AdditionalAttributes">
+    @foreach (var block in _blocks)
+    {
+        if (block.Code is { } source)
+        {
+            <AgentChatCodeBlock Code="@source" Language="@block.Language" Slots="_slots" Texts="Texts" />
+        }
+        else
+        {
+            @((MarkupString)block.Html!)
+        }
+    }
+</div>
+
+@code {
+    private SlotSet _slots = default!;
+    private string _rendered = "";
+    private bool _parsed;
+    private IReadOnlyList<AgentMarkdownBlock> _blocks = [];
+
+    private AgentChatTexts Texts => Options.Extension<KlyrooAgentChatOptions>().ResolveTexts(CurrentLocale.Code);
+
+    /// <summary>The Markdown. It is parsed again only when it changes, so a streamed answer costs one parse per render, not per token.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>Per-instance class overrides of the slots (<c>markdown</c>, <c>code</c>, <c>codeHeader</c>, <c>codeLanguage</c>, <c>pre</c>), see <see cref="AgentChatUi"/>. The <c>Class</c> parameter wins on the <c>markdown</c> slot.</summary>
+    [Parameter] public AgentChatUi? Ui { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (!_parsed || !string.Equals(Text ?? "", _rendered, StringComparison.Ordinal))
+        {
+            _blocks = AgentChatMarkdown.Render(Text);
+            _rendered = Text ?? "";
+            _parsed = true;
+        }
+        _slots = ResolveSlots(Options.Extension<KlyrooAgentChatOptions>().AgentChat, new Dictionary<string, string?>(), Ui, "markdown");
+    }
+}
