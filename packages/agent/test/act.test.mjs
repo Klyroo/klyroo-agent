@@ -63,7 +63,35 @@ globalThis.document = {
   querySelector: () => null,
 };
 
-const { createAgent, trackedRefCount, MAX_STEPS_PER_ACT } = await import('../index.js');
+const { createAgent, trackedRefCount, MAX_STEPS_PER_ACT, agentTools, registerWebMcp } = await import('../index.js');
+
+const initialDocument = globalThis.document;
+const initialNavigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+
+function restoreWebMcpGlobals() {
+  globalThis.document = initialDocument;
+  delete globalThis.document.modelContext;
+  if (initialNavigatorDescriptor) {
+    Object.defineProperty(globalThis, 'navigator', initialNavigatorDescriptor);
+  } else {
+    delete globalThis.navigator;
+  }
+}
+
+function fakeModelContext() {
+  const registered = new Map();
+  const unregistered = [];
+  const mc = {
+    registerTool(tool) {
+      registered.set(tool.name, tool);
+      return () => {
+        registered.delete(tool.name);
+        unregistered.push(tool.name);
+      };
+    },
+  };
+  return { mc, registered, unregistered };
+}
 
 function button(label, attrs = {}, parent = null) {
   const el = new FakeElement('button', { 'aria-label': label, ...attrs }, parent);
@@ -73,6 +101,7 @@ function button(label, attrs = {}, parent = null) {
 }
 
 test.beforeEach(() => { page.length = 0; });
+test.afterEach(restoreWebMcpGlobals);
 
 test('a disabled component is refused', async () => {
   const b = button('Save', { disabled: '' });
@@ -542,4 +571,139 @@ test('a truncated snapshot ends with how many elements were left out and the tot
   const items = createAgent().snapshot();
   assert.equal(items.length, 101);
   assert.deepEqual(items[100], { more: 5, total: 105 });
+});
+
+test('registerWebMcp registers snapshot, query and act on document.modelContext and unregisters all three', () => {
+  const { mc, registered, unregistered } = fakeModelContext();
+  globalThis.document.modelContext = mc;
+
+  const unregister = createAgent().registerWebMcp();
+  assert.equal(typeof unregister, 'function');
+  assert.deepEqual([...registered.keys()], agentTools.map((t) => t.name));
+  assert.deepEqual([...registered.keys()], ['snapshot', 'query', 'act']);
+  for (const tool of registered.values()) {
+    assert.equal(typeof tool.execute, 'function');
+  }
+
+  unregister();
+  assert.equal(registered.size, 0);
+  assert.deepEqual(unregistered, ['snapshot', 'query', 'act']);
+});
+
+test('registerWebMcp falls back to navigator.modelContext when document.modelContext is absent', () => {
+  const { mc, registered, unregistered } = fakeModelContext();
+  Object.defineProperty(globalThis, 'navigator', {
+    value: { modelContext: mc },
+    configurable: true,
+    writable: true,
+  });
+
+  const unregister = registerWebMcp(createAgent());
+  assert.equal(typeof unregister, 'function');
+  assert.deepEqual([...registered.keys()], agentTools.map((t) => t.name));
+
+  unregister();
+  assert.equal(registered.size, 0);
+  assert.deepEqual(unregistered, agentTools.map((t) => t.name));
+});
+
+test('registerWebMcp returns a no-op unregister and registers nothing when no valid modelContext is available', () => {
+  const agent = createAgent();
+
+  // Neither document.modelContext nor navigator.modelContext is set.
+  const unregMissing = agent.registerWebMcp();
+  assert.equal(typeof unregMissing, 'function');
+  assert.doesNotThrow(() => unregMissing());
+
+  // document.modelContext exists without a registerTool function: registers nothing.
+  const { mc, registered } = fakeModelContext();
+  Object.defineProperty(globalThis, 'navigator', {
+    value: { modelContext: mc },
+    configurable: true,
+    writable: true,
+  });
+  globalThis.document.modelContext = {};
+  const unregInvalid = agent.registerWebMcp();
+  assert.equal(typeof unregInvalid, 'function');
+  assert.equal(registered.size, 0);
+  assert.doesNotThrow(() => unregInvalid());
+
+  // document itself is undefined (e.g. non-browser environment): registers nothing.
+  globalThis.document = undefined;
+  const unregNoDoc = registerWebMcp(agent);
+  assert.equal(typeof unregNoDoc, 'function');
+  assert.equal(registered.size, 0);
+  assert.doesNotThrow(() => unregNoDoc());
+});
+
+test('registerWebMcp tools execute snapshot, query and act and forward the allow policy', async () => {
+  const { mc, registered } = fakeModelContext();
+  globalThis.document.modelContext = mc;
+
+  const save = button('Save');
+  const del = button('Delete', { 'data-agent-confirm': '' });
+  const seen = [];
+  let approve = false;
+
+  const unregister = createAgent().registerWebMcp({
+    allow: (step) => {
+      seen.push({ action: step.action, confirm: step.confirm });
+      return approve;
+    },
+  });
+
+  const snap = await registered.get('snapshot').execute({});
+  assert.deepEqual(snap.map((i) => i.label), ['Save', 'Delete']);
+
+  const found = await registered.get('query').execute({ text: 'Del' });
+  assert.deepEqual(found.map((i) => i.label), ['Delete']);
+
+  const refused = await registered.get('act').execute({ steps: [{ ref: 'Delete', action: 'press' }] });
+  assert.equal(refused.ok, false);
+  assert.match(refused.error, /refused by caller policy/);
+  assert.equal(del.clicks, 0);
+
+  approve = true;
+  const approved = await registered.get('act').execute({
+    steps: [
+      { ref: 'Save', action: 'press' },
+      { ref: 'Delete', action: 'press' },
+    ],
+  });
+  assert.equal(approved.ok, true, approved.error);
+  assert.equal(save.clicks, 1);
+  assert.equal(del.clicks, 1);
+  assert.deepEqual(seen, [
+    { action: 'press', confirm: true },
+    { action: 'press', confirm: false },
+    { action: 'press', confirm: true },
+  ]);
+
+  unregister();
+});
+
+test('registerWebMcp turns an unexpected tool exception into a generic error without leaking details', async () => {
+  const { mc, registered } = fakeModelContext();
+  globalThis.document.modelContext = mc;
+
+  const failingAgent = {
+    snapshot() { throw new Error('boom at /srv/secret'); },
+    query() { return []; },
+    async act() { return { ok: true, steps: [], values: {} }; },
+  };
+  const unregister = registerWebMcp(failingAgent);
+
+  const original = console.error;
+  const logged = [];
+  console.error = (...args) => logged.push(args);
+  try {
+    const result = await registered.get('snapshot').execute({});
+    assert.equal(result.ok, false);
+    assert.match(result.error, /The tool "snapshot" failed: the application reported an error\./);
+    assert.doesNotMatch(result.error, /secret/);
+  } finally {
+    console.error = original;
+    unregister();
+  }
+  assert.equal(logged.length, 1);
 });
