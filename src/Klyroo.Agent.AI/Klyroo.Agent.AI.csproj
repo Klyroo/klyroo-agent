@@ -3,7 +3,7 @@
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <RootNamespace>Klyroo.Agent.AI</RootNamespace>
     <PackageId>Klyroo.Agent.AI</PackageId>
-    <PackageTags>klyroo;blazor;ai;agents;tools;microsoft-extensions-ai;aifunction;function-calling</PackageTags>
+    <PackageTags>klyroo;blazor;ai;ai-agents;agents;llm;tools;microsoft-extensions-ai;ichatclient;aifunction;function-calling;human-in-the-loop</PackageTags>
     <Description>Klyroo Agent for Microsoft.Extensions.AI: exposes the snapshot, query and act tools of Klyroo.Agent as AIFunction instances for any IChatClient, with an approval step for actions that need confirmation, and AgentChatSession, the headless state of a streaming chat (stop, retry, regenerate, edit, tool approvals, bounded history).</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
