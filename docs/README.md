@@ -9,6 +9,7 @@ The documentation follows the [Diátaxis](https://diataxis.fr/) structure: a tut
 ## How-to guides
 
 - [Guides](guides.md): require approval for consequential actions, drive wizards, dashboards and spreadsheet imports, expose the tools to an LLM, audit changes, use the browser runtime, and test it all.
+- [Add a streaming chat with KlyAgentChat](chat.md): a ready-made chat for any `IChatClient`, with streaming, Stop, safe Markdown, tool calls, inline approvals for the bridge, Retry, Regenerate, Edit and twelve locales.
 
 ## Reference
 

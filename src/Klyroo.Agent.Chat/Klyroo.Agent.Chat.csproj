@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>Klyroo.Agent.Chat</RootNamespace>
+    <PackageId>Klyroo.Agent.Chat</PackageId>
+    <PackageTags>klyroo;blazor;ai;agents;chat;streaming;markdown;microsoft-extensions-ai</PackageTags>
+    <Description>Klyroo Agent Chat for Blazor: KlyAgentChat, a streaming chat for any Microsoft.Extensions.AI IChatClient built on the chat components of Klyroo.UI, with stop, retry, regenerate and edit, safe Markdown, tool calls with inline approvals for Klyroo.Agent, bounded history, a live region and twelve locales.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Markdig" />
+    <ProjectReference Include="..\Klyroo.Agent.AI\Klyroo.Agent.AI.csproj" />
+    <ProjectReference Include="..\..\..\klyroo-ui\src\Klyroo.UI\Klyroo.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Klyroo.UI" />
+    <Using Include="Klyroo.Agent.AI" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Klyroo.Agent.Chat.Tests" />
+  </ItemGroup>
+</Project>

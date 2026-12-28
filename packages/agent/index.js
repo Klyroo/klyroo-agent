@@ -18,12 +18,17 @@ function normalizeLabel(text) {
     .replace(/\s+/g, ' ');
 }
 
+/** Autocomplete tokens of fields that hold a secret, whatever their type: a "show password" button turns a password input into text. */
+const SENSITIVE_AUTOCOMPLETE = new Set(['current-password', 'new-password', 'one-time-code']);
+
 /** Returns true when an element holds sensitive data (password, OTP/PIN) whose value must be redacted in observe/snapshot. */
 function isSensitiveElement(el) {
   if (!el || !(el instanceof Element)) return false;
   if (el.hasAttribute('data-agent-redact')) return true;
   if (el.localName === 'kly-pin-input') return true;
   if (el instanceof HTMLInputElement && (el.type === 'password' || el.getAttribute('type') === 'password')) return true;
+  const autocomplete = el.getAttribute('autocomplete');
+  if (autocomplete && autocomplete.toLowerCase().split(/\s+/).some((token) => SENSITIVE_AUTOCOMPLETE.has(token))) return true;
   const input = el.querySelector?.('input[type="password"]');
   return Boolean(input);
 }
@@ -185,13 +190,28 @@ function needsConfirmation(el) {
   return el.hasAttribute('data-agent-confirm') || el.closest('[data-agent-confirm]') !== null;
 }
 
-function describeElement(el) {
+/** True for a button that submits a form when pressed: a submit button (the default type) with a form owner. */
+function isSubmitButton(el) {
+  return el.localName === 'button' && String(el.type ?? el.getAttribute('type') ?? '').toLowerCase() === 'submit' && el.form != null;
+}
+
+/**
+ * True when the agent must get a policy's approval before acting on the element: `data-agent-confirm`, or, while
+ * `confirmSubmit` is on (the default, like `RegisterForm(confirmSubmit: true)` in .NET), a button that submits a form,
+ * unless the button or an ancestor has `data-agent-no-confirm`.
+ */
+function confirmationRequired(el, confirmSubmit) {
+  if (needsConfirmation(el)) return true;
+  return confirmSubmit && isSubmitButton(el) && !el.hasAttribute('data-agent-no-confirm') && el.closest('[data-agent-no-confirm]') === null;
+}
+
+function describeElement(el, confirmSubmit = true) {
   const ref = assignRef(el);
   const sensitive = isSensitiveElement(el);
   const label = labelOf(el);
   const disabled = isDisabledElement(el);
   const offPage = isOffPageElement(el);
-  const confirmRequired = needsConfirmation(el);
+  const confirmRequired = confirmationRequired(el, confirmSubmit);
   const readOnly = isReadOnlyElement(el);
   return { ...describeKind(el, { ref, sensitive, label, disabled, offPage }), confirmRequired, readOnly };
 }
@@ -288,6 +308,20 @@ function extractChoices(el) {
   }));
 }
 
+/**
+ * The elements a step or a `within` names, by the one rule `act` and `query` share (the same as the .NET bridge): an exact ref
+ * wins over any label, since a label that happens to read "c3" must not capture what was meant for ref c3; otherwise the
+ * elements whose label matches, and among them only the shown ones when some are shown.
+ */
+function resolveElements(elements, reference) {
+  const byRef = elements.filter((candidate) => elementRefs.get(candidate) === reference);
+  if (byRef.length > 0) return byRef;
+  const normRef = normalizeLabel(reference);
+  const byLabel = elements.filter((candidate) => normalizeLabel(labelOf(candidate) || candidate.textContent) === normRef);
+  const shown = byLabel.filter((candidate) => !isOffPageElement(candidate));
+  return shown.length > 0 ? shown : byLabel;
+}
+
 /** Actions that change a value, refused on read-only elements. */
 const EDIT_ACTIONS = new Set(['setValue', 'clear', 'toggle', 'setChecked']);
 
@@ -299,7 +333,17 @@ export const MAX_STEPS_PER_ACT = 50;
  * `root` (an element, or a function returning one) limits everything the agent sees and operates to that subtree:
  * snapshot, query and act use the same scope, so the agent cannot act on what it was not shown.
  */
-export function createAgent({ allow = null, root = null } = {}) {
+/** Where an exception of an action or a policy goes when `createAgent` gets no `onError`: the console of the page, never the model. */
+function reportError(err, step) {
+  console.error(`klyroo-agent: the action "${step?.action}" on "${step?.ref}" threw; the model read a generic message.`, err);
+}
+
+/** The text the model reads for an exception: its message can hold a path, a query or a token, like in the .NET bridge. */
+const APPLICATION_ERROR = 'the application reported an error.';
+
+export function createAgent({ allow = null, root = null, confirmSubmit = true, onError = reportError } = {}) {
+  const describe = (el) => describeElement(el, confirmSubmit);
+
   function scopeRoot(within = null) {
     const base = (typeof root === 'function' ? root() : root) ?? null;
     const registered = base instanceof Element ? base : null;
@@ -310,9 +354,9 @@ export function createAgent({ allow = null, root = null } = {}) {
   function snapshot({ within = null } = {}) {
     pruneRefs();
     const elements = discoverComponents(scopeRoot(within));
-    const items = elements.slice(0, 100).map(describeElement);
+    const items = elements.slice(0, 100).map(describe);
     if (elements.length > 100) {
-      items.push({ more: elements.length - 100 });
+      items.push({ more: elements.length - 100, total: elements.length });
     }
     return items;
   }
@@ -325,10 +369,8 @@ export function createAgent({ allow = null, root = null } = {}) {
     const normKind = normalizeLabel(kind);
 
     if (normWithin) {
-      const target = elements.find((el) => {
-        const ref = elementRefs.get(el);
-        return ref === within || normalizeLabel(labelOf(el)) === normWithin;
-      });
+      for (const candidate of elements) assignRef(candidate);
+      const [target] = resolveElements(elements, String(within));
       if (!target) {
         return { error: `No component found matching "${within}".` };
       }
@@ -338,7 +380,7 @@ export function createAgent({ allow = null, root = null } = {}) {
         : allChoices;
       return [
         {
-          ...describeElement(target),
+          ...describe(target),
           items: filtered.slice(0, 50),
           more: Math.max(0, filtered.length - 50),
         },
@@ -347,7 +389,7 @@ export function createAgent({ allow = null, root = null } = {}) {
 
     const matches = [];
     for (const el of elements) {
-      const desc = describeElement(el);
+      const desc = describe(el);
       if (normKind && normalizeLabel(desc.component) !== normKind) continue;
       const choices = extractChoices(el);
       const matchingChoices = normText
@@ -381,17 +423,16 @@ export function createAgent({ allow = null, root = null } = {}) {
         if (!step || typeof step.ref !== 'string' || typeof step.action !== 'string') {
           return fail(`Step ${i + 1}: a step needs a "ref" and an "action" as text.`);
         }
+        if (!step.ref.trim()) {
+          // An empty label would otherwise match an element that has none.
+          return fail(`Step ${i + 1}: a step needs a ref or a label; take one from the snapshot.`);
+        }
         if (step.args !== undefined && step.args !== null && !Array.isArray(step.args)) {
           return fail(`Step ${i + 1}: "args" must be a list.`);
         }
         const elements = discoverComponents(scopeRoot());
         for (const candidate of elements) assignRef(candidate);
-        // An exact ref wins over any label: a label that happens to read "c3" must not capture the step meant for ref c3.
-        let matches = elements.filter((candidate) => elementRefs.get(candidate) === step.ref);
-        if (matches.length === 0) {
-          const normRef = normalizeLabel(step.ref);
-          matches = elements.filter((candidate) => normalizeLabel(labelOf(candidate) || candidate.textContent) === normRef);
-        }
+        const matches = resolveElements(elements, step.ref);
 
         if (matches.length === 0) {
           return fail(`Step ${i + 1}: component "${step.ref}" not found.`);
@@ -418,12 +459,12 @@ export function createAgent({ allow = null, root = null } = {}) {
           return fail(`Step ${i + 1}: component "${name}" (${ref}) holds sensitive data and refuses agent writes.`);
         }
         // Only the actions the snapshot lists for this element can run.
-        const advertised = describeElement(el).actions ?? [];
+        const advertised = describe(el).actions ?? [];
         if (!advertised.includes(step.action)) {
           return fail(`Step ${i + 1}: action "${step.action}" is not supported by "${name}" (${ref}). Supported: ${advertised.join(', ') || 'none'}.`);
         }
 
-        const needsConfirm = needsConfirmation(el);
+        const needsConfirm = confirmationRequired(el, confirmSubmit);
         // A confirmation-required component is refused unless a policy decides about it.
         if (needsConfirm && !allow && !callAllow) {
           return fail(`Step ${i + 1}: action "${step.action}" on "${name}" (${ref}) needs confirmation and no allow policy is set.`);
@@ -446,6 +487,10 @@ export function createAgent({ allow = null, root = null } = {}) {
           await el.__klyPrimitive.api[step.action](...args);
         } else if (step.action === 'setValue') {
           const nextVal = args[0] ?? '';
+          // A native select silently drops a value it has no option for, which would report a change that did not happen.
+          if (el instanceof HTMLSelectElement && nextVal !== '' && ![...el.options].some((o) => o.value === String(nextVal))) {
+            return fail(`Step ${i + 1}: "${nextVal}" is not an option of "${name}" (${ref}). Use query with within to list the options.`);
+          }
           if ('value' in el) el.value = nextVal;
           // Never reflect sensitive values into the HTML attribute where DOM serialization or DevTools logs could leak them.
           if (!sensitive) el.setAttribute('value', String(nextVal));
@@ -474,7 +519,7 @@ export function createAgent({ allow = null, root = null } = {}) {
 
         const newValue = el.value ?? el.getAttribute('value') ?? null;
         emitObservedChange({
-          component: describeElement(el).component,
+          component: describe(el).component,
           ref,
           label: labelOf(el),
           key: 'value',
@@ -490,8 +535,13 @@ export function createAgent({ allow = null, root = null } = {}) {
         appliedSteps.push({ ref, action: step.action, ok: true });
       } catch (err) {
         // Failures are values: a policy, a primitive or an event handler that throws fails the run instead of rejecting act().
-        const message = err instanceof Error ? err.message : String(err);
-        return fail(`Step ${i + 1}: action "${step?.action}" on "${step?.ref}" failed: ${message}`);
+        // The text of the exception goes to onError, not to the model.
+        try {
+          onError?.(err, step);
+        } catch {
+          // A failing error handler must not turn a failed step into a rejected act().
+        }
+        return fail(`Step ${i + 1}: action "${step?.action}" on "${step?.ref}" failed: ${APPLICATION_ERROR}`);
       }
     }
 
@@ -579,7 +629,8 @@ export function registerWebMcp(agent, { allow = null } = {}) {
           if (tool.name === 'act') return await agent.act({ ...args, allow });
           return null;
         } catch (err) {
-          return { ok: false, error: err instanceof Error ? err.message : String(err) };
+          console.error(`klyroo-agent: the WebMCP tool "${tool.name}" threw; the model read a generic message.`, err);
+          return { ok: false, error: `The tool "${tool.name}" failed: ${APPLICATION_ERROR}` };
         }
       },
     });

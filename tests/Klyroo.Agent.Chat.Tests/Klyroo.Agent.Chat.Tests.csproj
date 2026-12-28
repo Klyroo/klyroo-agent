@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="bunit" />
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <ProjectReference Include="..\..\src\Klyroo.Agent.Chat\Klyroo.Agent.Chat.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Klyroo.Agent" />
+    <Using Include="Klyroo.Agent.AI" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The fake streaming model and the manual clock of the session tests. -->
+    <Compile Include="..\Klyroo.Agent.AI.Tests\ChatSessionSupport.cs" Link="ChatSessionSupport.cs" />
+  </ItemGroup>
+</Project>

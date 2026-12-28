@@ -3,12 +3,15 @@
     <Project Path="src/Klyroo.Agent.Core/Klyroo.Agent.Core.csproj" />
     <Project Path="src/Klyroo.Agent/Klyroo.Agent.csproj" />
     <Project Path="src/Klyroo.Agent.AI/Klyroo.Agent.AI.csproj" />
+    <Project Path="src/Klyroo.Agent.Chat/Klyroo.Agent.Chat.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Klyroo.Agent.Tests/Klyroo.Agent.Tests.csproj" />
     <Project Path="tests/Klyroo.Agent.AI.Tests/Klyroo.Agent.AI.Tests.csproj" />
+    <Project Path="tests/Klyroo.Agent.Chat.Tests/Klyroo.Agent.Chat.Tests.csproj" />
   </Folder>
   <Folder Name="/examples/">
+    <Project Path="examples/AgentChatExample/AgentChatExample.csproj" />
     <Project Path="examples/HeadlessAgentExample/HeadlessAgentExample.csproj" />
   </Folder>
 </Solution>

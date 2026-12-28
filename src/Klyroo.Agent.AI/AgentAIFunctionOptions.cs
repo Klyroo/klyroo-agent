@@ -12,7 +12,7 @@ public enum AgentConfirmationMode
 
     /// <summary>
     /// Only <c>snapshot</c>, <c>query</c> and <c>act</c> are returned, and <c>act</c> leaves the decision about steps that
-    /// need confirmation to <see cref="AgentBridgeService.AllowPolicy"/>, which refuses them when it is not set. Use it when
+    /// need confirmation to <see cref="AgentBridgeService.AllowPolicy"/> or <see cref="AgentBridgeService.AllowPolicyAsync"/>, which refuse them when neither is set. Use it when
     /// your own code already decides, for example a policy that asks the user in your UI.
     /// </summary>
     UseBridgePolicy,

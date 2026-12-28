@@ -20,7 +20,8 @@ It does not talk to the .NET `AgentBridgeService`.
 </script>
 ```
 
-`act` refuses disabled and hidden elements, refuses `data-agent-confirm` elements unless an `allow` policy is set, and
+`act` refuses disabled and hidden elements, refuses `data-agent-confirm` elements and buttons that submit a form unless an `allow` policy
+is set (`data-agent-no-confirm` or `createAgent({ confirmSubmit: false })` opts a submit button out), and
 returns `{ ok: false, error }` instead of throwing. Run the tests with `npm test` in this folder (Node 22, no
 dependencies).
 
