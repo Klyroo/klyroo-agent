@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Markdig" />
+    <PackageReference Include="Microsoft.Extensions.AI" />
     <ProjectReference Include="..\Klyroo.Agent.AI\Klyroo.Agent.AI.csproj" />
     <ProjectReference Include="..\..\..\klyroo-ui\src\Klyroo.UI\Klyroo.UI.csproj" />
   </ItemGroup>
