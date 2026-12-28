@@ -1,0 +1,27 @@
+/* The layout of the sample page: the chat fills the height of the window. */
+.page {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    height: 100dvh;
+    max-width: 48rem;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+.page h1 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.page .hint {
+    color: var(--klyroo-text-muted);
+    font-size: 0.875rem;
+}
+
+.page .chat {
+    flex: 1;
+    min-height: 0;
+}

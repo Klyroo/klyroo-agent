@@ -3,6 +3,9 @@
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <!-- The bridge runs in memory and every test is short; passing the test token to each ActAsync/InvokeToolAsync call adds nothing.
+         CancellationTests covers the overloads that take a token. -->
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />

@@ -26,6 +26,8 @@ public sealed partial class AgentBridgeService
     /// <item><description><c>discardRows(rowNumber...)</c> and <c>restoreRows(rowNumber...)</c>, as separate numbers or one list. Unknown row numbers fail the step without changing anything.</description></item>
     /// <item><description><c>nextStep</c>, <c>previousStep</c>, <c>submit</c> and <c>clearFile</c>. <c>submit</c> and <c>clearFile</c> are confirmation-required.</description></item>
     /// </list>
+    /// Once some rows were imported (or while a submit runs), the mapping and the answers are fixed and an imported row cannot
+    /// change: those steps fail with the reason, and the rows that were not imported can still be edited, left out or restored.
     /// Loading the file itself is not an agent action.
     /// </remarks>
     /// <param name="importer">The importer to expose.</param>
@@ -261,6 +263,7 @@ public sealed partial class AgentBridgeService
                 var column = FindColumn(importer, AgentArgs.Text(args, 0));
                 if (column is null) return StepResult.Fail($"\"{AgentArgs.Text(args, 0)}\" is not a column of this import. Use query with collection \"columns\".");
                 if (!importer.FileLoaded) return StepResult.Fail("no file is loaded.");
+                if (importer.MappingLocked) return StepResult.Fail(MappingLockedReason(importer));
                 int headerIndex;
                 if (args.Count > 1 && AgentArgs.IsNumber(args[1]) && AgentArgs.TryInt(args[1], out headerIndex))
                 {
@@ -287,6 +290,7 @@ public sealed partial class AgentBridgeService
             {
                 var column = FindColumn(importer, AgentArgs.Text(args, 0));
                 if (column is null) return StepResult.Fail($"\"{AgentArgs.Text(args, 0)}\" is not a column of this import. Use query with collection \"columns\".");
+                if (importer.MappingLocked) return StepResult.Fail(MappingLockedReason(importer));
                 if (action == "ignoreColumn") importer.IgnoreColumn(column.Key);
                 else importer.ResetColumn(column.Key);
                 return true;
@@ -296,7 +300,8 @@ public sealed partial class AgentBridgeService
             case "editCell":
             {
                 if (args.Count < 3) return StepResult.Fail("expected rowNumber, field and text.");
-                if (!TryRowIndexes(importer, [args[0]], out var indexes, out _, out var error)) return StepResult.Fail(error!);
+                if (!TryRowIndexes(importer, [args[0]], out var indexes, out var numbers, out var error)) return StepResult.Fail(error!);
+                if (LockedRowsReason(importer, indexes, numbers) is { } locked) return StepResult.Fail(locked);
                 var column = FindColumn(importer, AgentArgs.Text(args, 1));
                 if (column is null) return StepResult.Fail($"\"{AgentArgs.Text(args, 1)}\" is not a column of this import.");
                 if (!column.Editable) return StepResult.Fail($"the column \"{column.EffectiveLabel}\" is not editable.");
@@ -316,7 +321,8 @@ public sealed partial class AgentBridgeService
             case "discardRows":
             case "restoreRows":
             {
-                if (!TryRowIndexes(importer, args, out var indexes, out _, out var error)) return StepResult.Fail(error!);
+                if (!TryRowIndexes(importer, args, out var indexes, out var numbers, out var error)) return StepResult.Fail(error!);
+                if (LockedRowsReason(importer, indexes, numbers) is { } locked) return StepResult.Fail(locked);
                 if (action == "discardRows") importer.DiscardRows(indexes);
                 else importer.RestoreRows(indexes);
                 return true;
@@ -346,6 +352,7 @@ public sealed partial class AgentBridgeService
     {
         var column = FindColumn(importer, AgentArgs.Text(args, 0));
         if (column is null) return StepResult.Fail($"\"{AgentArgs.Text(args, 0)}\" is not a column of this import.");
+        if (importer.MappingLocked) return StepResult.Fail(MappingLockedReason(importer));
         var rawValue = AgentArgs.Text(args, 1);
         var question = rawValue is null
             ? null
@@ -386,6 +393,26 @@ public sealed partial class AgentBridgeService
         }
         importer.AnswerValue(column.Key, question.RawValue, answer);
         return true;
+    }
+
+    // The importer ignores these changes without a word once rows were imported or while a submit runs, so the bridge says why
+    // instead of reporting a step that changed nothing as a success.
+    private static string MappingLockedReason(SpreadsheetImporter importer) =>
+        importer.SubmitStatus == SpreadsheetSubmitStatus.Running
+            ? "an import is running; wait until it ends."
+            : $"{importer.ImportedCount.ToString(CultureInfo.InvariantCulture)} rows of this file were already imported, so the column mapping and the answers to questions are fixed. Rows that were not imported can still be edited, left out or restored.";
+
+    private static string? LockedRowsReason(SpreadsheetImporter importer, IReadOnlyList<int> indexes, IReadOnlyList<int> numbers)
+    {
+        if (importer.SubmitStatus == SpreadsheetSubmitStatus.Running) return "an import is running; wait until it ends.";
+        var accepted = new List<int>();
+        for (var i = 0; i < indexes.Count; i++)
+        {
+            if (importer.IsRowAccepted(indexes[i])) accepted.Add(numbers[i]);
+        }
+        if (accepted.Count == 0) return null;
+        var shown = string.Join(", ", accepted.Take(10)) + (accepted.Count > 10 ? ", ..." : "");
+        return $"row {shown} {(accepted.Count == 1 ? "was" : "were")} already imported and cannot change. Nothing was changed.";
     }
 
     private static string StepBlockedReason(SpreadsheetImporter importer, string direction)

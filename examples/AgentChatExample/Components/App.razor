@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <KlyColorModeScript />
+    <KlyThemeStyle />
+    @* The tokens and classes of Klyroo.UI, then the classes of the chat. *@
+    <link rel="stylesheet" href="@Assets["_content/Klyroo.UI/klyroo.preflight.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/Klyroo.UI/klyroo.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/Klyroo.Agent.Chat/klyroo-agent-chat.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+
+<body>
+    @* The chat streams, so the page must be interactive: under static server rendering it shows a placeholder instead. *@
+    <Routes @rendermode="InteractiveServer" />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

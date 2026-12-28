@@ -256,4 +256,23 @@ public sealed class ToolDefinitionTests
 
         Assert.True(Assert.IsType<AgentActResult>(result).Ok, ((AgentActResult)result).Error);
     }
+
+    [Fact]
+    public async Task The_snapshot_tool_says_how_many_components_the_limit_left_out()
+    {
+        var agent = new AgentBridgeService();
+        agent.RegisterForm(new DynamicFormController(new DynamicFormSchema
+        {
+            FormKey = "big",
+            Title = "Big",
+            Fields = [.. Enumerable.Range(1, 120).Select(i => new DynamicFieldSchema { Key = $"f{i}", Label = $"Field {i}" })],
+        }), confirmSubmit: false);
+
+        using var arguments = System.Text.Json.JsonDocument.Parse("{}");
+        var result = Assert.IsType<AgentSnapshotResult>(await agent.InvokeToolAsync("snapshot", arguments.RootElement, null, TestContext.Current.CancellationToken));
+
+        Assert.Equal(100, result.Components.Count);
+        Assert.Equal(121, result.Total);
+        Assert.Equal(21, result.More);
+    }
 }

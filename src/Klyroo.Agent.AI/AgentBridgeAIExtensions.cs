@@ -92,7 +92,7 @@ public static class AgentBridgeAIExtensions
                         if (!confirm) return Task.FromResult(true);
                         blocked ??= step;
                         return Task.FromResult(false);
-                    });
+                    }, cancellationToken);
                     if (blocked is not null && result is AgentActResult { Ok: false } refused)
                     {
                         result = refused with
@@ -104,10 +104,10 @@ public static class AgentBridgeAIExtensions
                 }
                 case ActMode.ApproveAll:
                     // The host approved this call before it ran. AgentBridgeService.AllowPolicy still applies on top.
-                    result = await bridge.InvokeToolAsync(tool, json, (_, _) => Task.FromResult(true));
+                    result = await bridge.InvokeToolAsync(tool, json, (_, _) => Task.FromResult(true), cancellationToken);
                     break;
                 default:
-                    result = await bridge.InvokeToolAsync(tool, json);
+                    result = await bridge.InvokeToolAsync(tool, json, null, cancellationToken);
                     break;
             }
             return ToJson(result);
@@ -117,10 +117,20 @@ public static class AgentBridgeAIExtensions
         // results are records whose properties are the JSON.
         private static JsonElement ToJson(AgentToolResult result) => result switch
         {
+            AgentSnapshotResult { More: > 0 } truncated => Truncated(truncated),
             AgentSnapshotResult snapshot => JsonSerializer.SerializeToElement(snapshot.Components, ResultOptions),
             AgentQueryResult query => JsonSerializer.SerializeToElement(query.Matches, ResultOptions),
             _ => JsonSerializer.SerializeToElement(result, result.GetType(), ResultOptions),
         };
+
+        // A snapshot cut at its limit ends with one item that says how many components were left out, as klyroo-agent.js does,
+        // so the model knows to narrow down with query instead of believing it saw the whole page.
+        private static JsonElement Truncated(AgentSnapshotResult snapshot)
+        {
+            var items = JsonSerializer.SerializeToNode(snapshot.Components, ResultOptions)!.AsArray();
+            items.Add(new System.Text.Json.Nodes.JsonObject { ["more"] = snapshot.More, ["total"] = snapshot.Total });
+            return JsonSerializer.SerializeToElement(items, ResultOptions);
+        }
 
         // The model's arguments arrive as JsonElement values (or plain values from a .NET caller); the bridge reads one JSON object.
         private static JsonElement ToJson(AIFunctionArguments arguments)
