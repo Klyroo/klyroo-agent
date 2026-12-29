@@ -37,12 +37,13 @@ In `_Imports.razor`:
 @using Klyroo.Form
 ```
 
-Add `Klyroo.Dashboard` and `Klyroo.Spreadsheet` the same way if you register those controllers.
+Leave out a line that is already there. Add `Klyroo.Dashboard` and `Klyroo.Spreadsheet` the same way if you register those controllers.
 
 ## 4. Build a working example, headless
 
 The bridge works on controllers, so you can try it without a UI. This console program registers a form and runs
-the three operations.
+the three operations. Paste the blocks of this step one after the other in the `Program.cs` of a console app that has
+`Klyroo.Agent`.
 
 ```csharp
 using Klyroo.Agent;
@@ -114,16 +115,21 @@ run. Earlier steps stay applied.
 
 ## 5. Use it from Blazor
 
-Inject the scoped service in the component that owns the controller and register the controller once, in
-`OnInitialized`:
+Inject the scoped service in the component that owns the controller, register the controller once, in
+`OnInitialized`, and dispose the registration with the component. Copy the `Project` class into `Project.cs`, with
+`namespace Acme.Web;` on its first line and the name of your project, then create
+`Components/Pages/ProjectSettings.razor`. Its button does what an agent would do:
 
 ```razor
-@using Klyroo.Agent
-@using Klyroo.Form
+@page "/project"
+@rendermode InteractiveServer
+@implements IDisposable
 @inject AgentBridgeService Agent
 
 <h1>@_form.Title</h1>
 <p>Project name: @_form.Get(_name)</p>
+
+<button type="button" @onclick="RenameAsync">Rename it as an agent would</button>
 
 @code {
     private static readonly FormSchema<Project> Schema = FormSchema.For<Project>(s =>
@@ -135,22 +141,33 @@ Inject the scoped service in the component that owns the controller and register
 
     private readonly FormField<Project, string> _name = Schema.Field(p => p.Name);
     private FormController<Project> _form = default!;
+    private IDisposable? _registration;
 
     protected override void OnInitialized()
     {
         _form = new FormController<Project>(Schema, new Project());
         _form.Changed += () => InvokeAsync(StateHasChanged);
 
-        Agent.RegisterForm(_form, confirmSubmit: true);
+        _registration = Agent.RegisterForm(_form, confirmSubmit: true);
+    }
+
+    private async Task RenameAsync() =>
+        await Agent.ActAsync([new AgentActStep("Project name", "setValue", ["Atlas"])]);
+
+    // The service outlives the page: a form left registered would be found twice after the user comes back.
+    public void Dispose()
+    {
+        _registration?.Dispose();
+        _form.Dispose();
     }
 }
 ```
 
-The component renders the same controller that the agent edits, so a change made through `ActAsync` shows up in
-the page after `Changed` fires. Render the form with the Klyroo.Form components if you use them; the bridge does
+Open `/project` and press the button: the name becomes Atlas. The component renders the same controller that the
+agent edits, so a change made through `ActAsync` shows up in the page after `Changed` fires. Render the form with the Klyroo.Form components if you use them; the bridge does
 not care how the controller is displayed.
 
-Something still has to call `Snapshot`, `Query` and `ActAsync`: your own endpoint, a SignalR hub, an in-app
+In a real app, something else has to call `Snapshot`, `Query` and `ActAsync`: your own endpoint, a SignalR hub, an in-app
 assistant, or an MCP server. [Expose the three operations as tools](guides.md#expose-the-operations-as-llm-tools)
 shows a handler you can start from, and [the chat guide](guides.md#add-an-in-page-chat-in-the-same-blazor-circuit)
 wires an `IChatClient` to the bridge. Because this form is registered with `confirmSubmit: true`, a `submit` step is
