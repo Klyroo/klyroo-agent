@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The getting started guide gives a complete page: a route, a render mode, a button that acts as an agent would, and the registration disposed with the page. A form left registered was found twice after the user came back.
+- Klyroo.Agent.AI uses Microsoft.Extensions.AI 11.1.0 and Klyroo.Agent.Chat uses Markdig 1.8.0.
 
 ## [0.1.0-preview.3]
 
