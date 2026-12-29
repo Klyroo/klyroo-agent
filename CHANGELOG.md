@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0-preview.4]
+
 ### Changed
 
 - The getting started guide gives a complete page: a route, a render mode, a button that acts as an agent would, and the registration disposed with the page. A form left registered was found twice after the user came back.
@@ -102,7 +104,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `UndoStack<T>`, a bounded undo and redo history, in the dependency-free, NativeAOT-compatible `Klyroo.Agent.Core` package.
 - Browser runtime `klyroo-agent.js` (snapshot, query, act, observe and WebMCP registration) shipped as a static web asset of `Klyroo.Agent`.
 
-[Unreleased]: https://github.com/klyroo/klyroo-agent/compare/v0.1.0-preview.3...HEAD
+[Unreleased]: https://github.com/klyroo/klyroo-agent/compare/v0.1.0-preview.4...HEAD
+[0.1.0-preview.4]: https://github.com/klyroo/klyroo-agent/compare/v0.1.0-preview.3...v0.1.0-preview.4
 [0.1.0-preview.3]: https://github.com/klyroo/klyroo-agent/compare/v0.1.0-preview.2...v0.1.0-preview.3
 [0.1.0-preview.2]: https://github.com/klyroo/klyroo-agent/compare/v0.1.0-preview.1...v0.1.0-preview.2
 [0.1.0-preview.1]: https://github.com/klyroo/klyroo-agent/releases/tag/v0.1.0-preview.1
