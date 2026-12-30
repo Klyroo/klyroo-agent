@@ -35,8 +35,8 @@ The action threw. The text of the exception is not given to the model, because i
 
 **A step fails with `returned false`**
 
-The controller ran the action and declined. Typical causes are a `submit` or `nextStep` on a form that fails
-validation. Most refusals carry a reason after `was rejected:`, such as a select or filter value that
+The component ran the action and declined without a reason. The built-in ones give theirs after `was rejected:`, such as
+a `submit` or `nextStep` on a form with errors (the error lists the fields), a select or filter value that
 is not an option (the error lists the options of a filter), a row number the file does not have, or a `setView` key that is not an enabled view. Earlier steps stay applied.
 
 **A step fails with `needs confirmation and no AllowPolicy is set`**

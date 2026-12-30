@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Globalization;
 using System.Text.Json;
 
 namespace Klyroo.Agent;
@@ -116,20 +117,65 @@ public sealed partial class AgentBridgeService
                 switch (action)
                 {
                     case "submit":
-                        return await form.SubmitAsync();
+                        return await SubmitAsync(form, allowSensitiveWrites);
                     case "reset":
                         form.Reset();
                         return true;
                     case "nextStep":
-                        return await form.NextStepAsync();
+                        return await NextStepAsync(form, allowSensitiveWrites);
                     case "previousStep":
-                        return await form.PreviousStepAsync();
+                        return await PreviousStepAsync(form);
                     default:
                         return false;
                 }
             },
         });
         return AddTargets(added);
+    }
+
+    private const string Submitting = "the form is being submitted; wait until it ends.";
+
+    private static async Task<StepResult> SubmitAsync(IFormRuntime form, IReadOnlyCollection<string>? writable)
+    {
+        if (form.IsSubmitting) return StepResult.Fail(Submitting);
+        if (await form.SubmitAsync()) return true;
+        return StepResult.Fail(ErrorsOf(form, writable) ?? "the application did not accept the submission, and no field has an error.");
+    }
+
+    private static async Task<StepResult> NextStepAsync(IFormRuntime form, IReadOnlyCollection<string>? writable)
+    {
+        if (form.IsSubmitting) return StepResult.Fail(Submitting);
+        if (form.IsLastStep) return StepResult.Fail("this is the last step; use submit.");
+        if (await form.NextStepAsync()) return true;
+        return StepResult.Fail(ErrorsOf(form, writable) ?? "the application did not let the form leave this step, or no later step applies, and no field has an error.");
+    }
+
+    private static async Task<StepResult> PreviousStepAsync(IFormRuntime form)
+    {
+        if (form.IsSubmitting) return StepResult.Fail(Submitting);
+        if (form.IsFirstStep) return StepResult.Fail("this is the first step.");
+        return await form.PreviousStepAsync() ? true : StepResult.Fail("the application did not let the form go back, or no earlier step applies.");
+    }
+
+    // The errors a person would see on the form, or null when it shows none. The message of a sensitive field stays out: it could repeat what was typed.
+    private static string? ErrorsOf(IFormRuntime form, IReadOnlyCollection<string>? writable)
+    {
+        const int shown = 10;
+        var entries = form.GetErrorEntries();
+        if (entries.Count == 0) return null;
+        var fields = form.Fields.ToLookup(f => f.Key, StringComparer.Ordinal);
+        var texts = entries.Take(shown).Select(entry =>
+        {
+            var message = entry.Message.Trim().TrimEnd('.');
+            if (entry.FieldKey is not { } key) return message;
+            var field = fields[key].FirstOrDefault();
+            if (field?.Sensitive == true) message = writable?.Contains(key, StringComparer.Ordinal) == true ? "the value is not accepted" : "the user has to fill it in";
+            var cell = entry.RowIndex is { } row ? $" row {(row + 1).ToString(CultureInfo.InvariantCulture)}, {entry.ChildKey}" : "";
+            var step = field?.IsOffPage == true ? " (on another step)" : "";
+            return $"\"{field?.Label ?? key}\"{cell}{step}: {message}";
+        });
+        var more = entries.Count > shown ? $"; and {(entries.Count - shown).ToString(CultureInfo.InvariantCulture)} more" : "";
+        return $"the form has errors. {string.Join("; ", texts)}{more}.";
     }
 
     private static StepResult ToStepResult(FormWriteResult result) =>
