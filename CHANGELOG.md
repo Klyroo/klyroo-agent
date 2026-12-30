@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Guides to draw the conversation yourself, show Markdown with `KlyAgentMarkdown` and choose the text of an error.
 - A page for `KlyAgentChat` in the documentation, with a live example above its code.
+- The getting started guide points to the two examples, and CI publishes `examples/HeadlessAgentExample` with NativeAOT and runs it.
 
 ### Changed
 

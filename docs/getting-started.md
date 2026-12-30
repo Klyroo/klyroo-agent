@@ -175,6 +175,7 @@ refused until you set an `AllowPolicy`, as the [approval guide](guides.md#requir
 
 ## Next steps
 
+- A complete program to run from a clone of the repository, `dotnet run --project examples/HeadlessAgentExample`: [`HeadlessAgentExample`](https://github.com/Klyroo/klyroo-agent/tree/main/examples/HeadlessAgentExample) shows steps run against a form, a refused value and a submit that needs an approval, without a model. [`AgentChatExample`](https://github.com/Klyroo/klyroo-agent/tree/main/examples/AgentChatExample) is a chat page with a simulated model.
 - [Require approval before consequential actions](guides.md#require-approval-before-consequential-actions)
 - [Guides](guides.md)
 - [Concepts](concepts.md)
