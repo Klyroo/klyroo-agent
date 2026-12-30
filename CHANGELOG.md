@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The three components of the `Klyroo.Agent.Chat.Internal` namespace no longer appear in editor completion or in the API reference: they are public only because Razor needs them. They still work.
 - A dashboard filter that refuses a value says why instead of `returned false`: the value is not an option (the error lists them), the option is disabled, or there are too many values. A model can then correct itself in its next call.
+- A form that refuses `submit`, `nextStep` or `previousStep` says why instead of `returned false`: the fields with an error and their messages, the last or the first step, or a submission still running. The message of a sensitive field is left out.
 
 ### Fixed
 
