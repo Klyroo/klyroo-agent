@@ -141,7 +141,7 @@ public sealed partial class AgentBridgeService
     /// accepts <c>setView</c>, <c>resetFilters</c> and <c>refresh</c>. On a filter, <c>setValue</c> replaces the
     /// selection with the given value, or with every value of a list for a multiple filter; <c>toggle</c> adds or
     /// removes one value of a multiple filter; <c>clear</c> (multiple filters only) empties the selection; and
-    /// <c>reset</c> restores the default values. A value that is not one of the filter's options fails the step.
+    /// <c>reset</c> restores the default values. A value that is not one of the filter's options fails the step, and the error lists the options.
     /// </summary>
     /// <param name="dashboard">The dashboard to expose.</param>
     /// <returns>A handle that removes the dashboard's components when disposed.</returns>
@@ -221,11 +221,21 @@ public sealed partial class AgentBridgeService
         return true;
     }
 
-    private static bool IsOption(DashboardFilterControl filter, string value) =>
-        filter.Items.Any(i => string.Equals(i.Value, value, StringComparison.Ordinal) && !i.Disabled);
+    // Why a value cannot be selected, or null when it can. The model gets the options in the answer, so it can correct itself without another call.
+    private static string? RefuseOption(DashboardFilterControl filter, string? value)
+    {
+        const int shown = 20;
+        var option = filter.Items.FirstOrDefault(i => string.Equals(i.Value, value, StringComparison.Ordinal));
+        if (option is not null) return option.Disabled ? $"the option \"{value}\" is disabled." : null;
+        var open = filter.Items.Where(i => !i.Disabled).ToList();
+        if (open.Count == 0) return $"\"{value}\" cannot be selected: the filter has no option to choose from.";
+        var names = open.Take(shown).Select(i => string.Equals(i.Value, i.Label, StringComparison.Ordinal) ? $"\"{i.Value}\"" : $"\"{i.Value}\" ({i.Label})");
+        var more = open.Count > shown ? $", and {(open.Count - shown).ToString(CultureInfo.InvariantCulture)} more. Use query on the filter to list them." : ".";
+        return $"\"{value}\" is not one of the options: {string.Join(", ", names)}{more}";
+    }
 
     // setValue: a string replaces the selection with that value; a list (multiple filters) replaces it with the list.
-    private static bool SetFilterSelection(DashboardFilterControl filter, JsonElement? arg)
+    private static StepResult SetFilterSelection(DashboardFilterControl filter, JsonElement? arg)
     {
         IReadOnlyList<string> wanted = arg switch
         {
@@ -234,24 +244,27 @@ public sealed partial class AgentBridgeService
             { ValueKind: JsonValueKind.Array } list => list.EnumerateArray().Select(AgentArgs.ScalarText).ToList(),
             { } scalar => [AgentArgs.ScalarText(scalar)],
         };
-        if (wanted.Count == 0) return false;
-        if (!filter.Multiple)
-        {
-            if (wanted.Count != 1 || !IsOption(filter, wanted[0])) return false;
-            filter.Value = wanted[0];
-            return string.Equals(filter.Value, wanted[0], StringComparison.Ordinal);
-        }
-        return SetFilterValues(filter, wanted);
+        if (wanted.Count == 0) return StepResult.Fail($"give the value of an option. Use {(filter.Multiple ? "clear to empty the filter, or reset" : "reset")} to restore the default selection.");
+        if (filter.Multiple) return SetFilterValues(filter, wanted);
+        if (wanted.Count != 1) return StepResult.Fail($"the filter takes one value, and {wanted.Count.ToString(CultureInfo.InvariantCulture)} were given.");
+        if (RefuseOption(filter, wanted[0]) is { } reason) return StepResult.Fail(reason);
+        filter.Value = wanted[0];
+        return string.Equals(filter.Value, wanted[0], StringComparison.Ordinal) ? true : NotKept;
     }
 
     // Brings a multiple filter to exactly `wanted`, through Toggle so the filter's own rules apply. Fails without
     // changing anything when a value is unknown or the list exceeds Max.
-    private static bool SetFilterValues(DashboardFilterControl filter, IReadOnlyList<string> wanted)
+    private static StepResult SetFilterValues(DashboardFilterControl filter, IReadOnlyList<string> wanted)
     {
-        if (!filter.Enabled || !filter.Multiple) return false;
         var distinct = wanted.Distinct(StringComparer.Ordinal).ToList();
-        if (distinct.Any(v => !IsOption(filter, v))) return false;
-        if (filter.Max is { } max && distinct.Count > max) return false;
+        foreach (var value in distinct)
+        {
+            if (RefuseOption(filter, value) is { } reason) return StepResult.Fail(reason);
+        }
+        if (filter.Max is { } max && distinct.Count > max)
+        {
+            return StepResult.Fail($"the filter takes at most {CountOf(max)}, and {distinct.Count.ToString(CultureInfo.InvariantCulture)} were given.");
+        }
         foreach (var value in filter.Values.Where(v => !distinct.Contains(v, StringComparer.Ordinal)).ToList())
         {
             filter.Toggle(value);
@@ -260,17 +273,27 @@ public sealed partial class AgentBridgeService
         {
             filter.Toggle(value);
         }
-        return filter.Values.Count == distinct.Count && distinct.All(filter.IsSelected);
+        return filter.Values.Count == distinct.Count && distinct.All(filter.IsSelected) ? true : NotKept;
     }
 
     // toggle: adds or removes one value of a multiple filter. Fails when the value is unknown or Max blocks the add.
-    private static bool ToggleFilterValue(DashboardFilterControl filter, string? value)
+    private static StepResult ToggleFilterValue(DashboardFilterControl filter, string? value)
     {
-        if (value is null || !filter.Multiple || !IsOption(filter, value)) return false;
+        if (value is null) return StepResult.Fail("give the value of the option to add or remove.");
+        if (RefuseOption(filter, value) is { } reason) return StepResult.Fail(reason);
         var wasSelected = filter.IsSelected(value);
+        if (!wasSelected && filter.Max is { } max && filter.Values.Count >= max)
+        {
+            return StepResult.Fail($"the filter takes at most {CountOf(max)} and has that many: remove one first, or use setValue with the whole list.");
+        }
         filter.Toggle(value);
-        return filter.IsSelected(value) != wasSelected;
+        return filter.IsSelected(value) != wasSelected ? true : NotKept;
     }
+
+    private static string CountOf(int values) => values == 1 ? "one value" : $"{values.ToString(CultureInfo.InvariantCulture)} values";
+
+    // The application can change a filter in reaction to a change, so the result is read back instead of assumed.
+    private static StepResult NotKept => StepResult.Fail("the application did not keep the value.");
 
     /// <summary>Lists the registered components in registration order, with their current value and available actions. At most 100 are returned.</summary>
     /// <param name="includeOffPage">When <see langword="false"/>, components that are not rendered, such as conditional form fields whose condition is false, are left out.</param>
@@ -509,7 +532,7 @@ public sealed partial class AgentBridgeService
             if (!result.Ok)
             {
                 var why = result.Reason is null ? "returned false" : $"was rejected: {result.Reason}";
-                return new AgentActResult(false, outcomes, values, $"Step {i + 1}: action \"{step.Action}\" on \"{target.Label}\" {why}.");
+                return new AgentActResult(false, outcomes, values, $"Step {i + 1}: action \"{step.Action}\" on \"{target.Label}\" {why}{(why[^1] is '.' or '!' or '?' ? "" : ".")}");
             }
 
             outcomes.Add(new AgentActStepOutcome(target.Ref, step.Action, true, currentValue));

@@ -1,1 +1,1 @@
-{"ok":false,"steps":[],"values":{"c10":"amer"},"error":"Step 1: action \u0022setValue\u0022 on \u0022Region\u0022 returned false."}
+{"ok":false,"steps":[],"values":{"c10":"amer"},"error":"Step 1: action \u0022setValue\u0022 on \u0022Region\u0022 was rejected: \u0022mars\u0022 is not one of the options: \u0022emea\u0022 (EMEA), \u0022amer\u0022 (AMER)."}
