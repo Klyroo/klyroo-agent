@@ -9,7 +9,8 @@ public sealed class RefResolutionTests
     {
         var form = new DynamicFormController(new DynamicFormSchema
         {
-            FormKey = "f", Title = "F",
+            FormKey = "f",
+            Title = "F",
             Fields =
             [
                 // Two fields with the same label: the first is in a group that is not shown.

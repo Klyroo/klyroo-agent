@@ -885,7 +885,7 @@ How the AI functions treat actions that need confirmation. See `AgentAIFunctionO
 
 ## Klyroo.Agent.Chat
 
-Components (5) · Static classes and extensions (3) · Classes (1) · Records (3)
+Components (2) · Static classes and extensions (3) · Classes (1) · Records (3)
 
 ### Components
 
@@ -938,49 +938,6 @@ Markdown written by a model, rendered safely (`AgentChatMarkdown`) with a copy b
 | :--- | :--- | :--- |
 | `Text` | `string?` | The Markdown. It is parsed again only when it changes, so a streamed answer costs one parse per render, not per token. |
 | `Ui` | `AgentChatUi?` | Per-instance class overrides of the slots (`markdown`, `code`, `codeHeader`, `codeLanguage`, `pre`), see `AgentChatUi`. The `Class` parameter wins on the `markdown` slot. |
-
-Also accepts the parameters of `KlyComponentBase`.
-
-#### `AgentChatApprovalView`
-
-`Klyroo.Agent.Chat.Internal` · component · inherits `KlyComponentBase`
-
-| Parameter | Type | Description |
-| :--- | :--- | :--- |
-| `Approval` | `AgentChatApproval` |  |
-| `OnApprove` | `EventCallback<AgentChatApproval>` |  |
-| `OnDeny` | `EventCallback<AgentChatApproval>` |  |
-| `Slots` | `SlotSet` |  |
-| `Texts` | `AgentChatTexts` |  |
-
-Also accepts the parameters of `KlyComponentBase`.
-
-#### `AgentChatCodeBlock`
-
-`Klyroo.Agent.Chat.Internal` · component · inherits `KlyComponentBase`
-
-| Parameter | Type | Description |
-| :--- | :--- | :--- |
-| `Code` | `string` |  |
-| `Language` | `string?` |  |
-| `Slots` | `SlotSet` |  |
-| `Texts` | `AgentChatTexts` |  |
-
-Also accepts the parameters of `KlyComponentBase`.
-
-#### `AgentChatToolView`
-
-`Klyroo.Agent.Chat.Internal` · component · inherits `KlyComponentBase`
-
-| Parameter | Type | Description |
-| :--- | :--- | :--- |
-| `OnApprove` | `EventCallback<AgentChatApproval>` |  |
-| `OnDeny` | `EventCallback<AgentChatApproval>` |  |
-| `Part` | `AgentChatToolPart` |  |
-| `Slots` | `SlotSet` |  |
-| `Template` | `RenderFragment<AgentChatToolPart>?` |  |
-| `Texts` | `AgentChatTexts` |  |
-| `Title` | `string` |  |
 
 Also accepts the parameters of `KlyComponentBase`.
 
