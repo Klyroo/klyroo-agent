@@ -120,8 +120,10 @@ await agent.ActAsync(
 On a filter, `setValue` replaces the selection: with one value, or with every value of a list
 (`["emea", "amer"]`) on a multiple filter. A multiple filter also accepts `toggle`, which adds or removes one value,
 and `clear`, which empties the selection; `reset` restores the defaults. A value that is not an option, or a
-selection larger than the filter's `Max`, fails the step without changing anything. The dashboard is addressed by
-its key (`revenue`), not by a title.
+selection larger than the filter's `Max`, fails the step without changing anything. The error says why and lists the
+options, so a model can correct itself: `"mars" is not one of the options: "eu" (Europe), "us" (United States).`
+Past 20 options it gives the first 20 and points to `query`. The dashboard is addressed by its key (`revenue`), not by
+a title.
 
 ## Import a spreadsheet through the agent
 
