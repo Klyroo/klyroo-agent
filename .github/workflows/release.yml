@@ -44,7 +44,7 @@ jobs:
       - name: Wait for the release tag in the sibling repositories
         if: github.ref_type == 'tag'
         run: |
-          # The nine repositories are tagged one after another: give the others time to receive the same tag.
+          # The repositories are tagged one after another: give the others time to receive the same tag.
           for r in klyroo-dashboard klyroo-display klyroo-form klyroo-query klyroo-spreadsheet klyroo-stack klyroo-table klyroo-ui; do
             for i in $(seq 1 30); do
               git ls-remote --exit-code --tags "https://github.com/klyroo/$r.git" "refs/tags/$SIBLING_REF" >/dev/null && break
