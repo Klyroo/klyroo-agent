@@ -97,6 +97,14 @@ jobs:
             grep -q '<IsAotCompatible>true</IsAotCompatible>' "$core" || continue
             dotnet build "$core" -c Release -p:EnableAotAnalyzer=true -p:EnableTrimAnalyzer=true --nologo
           done
+      - name: Install the NativeAOT toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+      - name: Publish and run the headless example with NativeAOT
+        run: |
+          dotnet publish examples/HeadlessAgentExample -c Release -r linux-x64 -p:PublishAot=true --nologo
+          output="$(examples/HeadlessAgentExample/bin/Release/net11.0/linux-x64/publish/HeadlessAgentExample)"
+          echo "$output"
+          grep -qF "Agent run ok: True" <<<"$output" || { echo "::error::HeadlessAgentExample did not print the expected output"; exit 1; }
       - name: Formatting report
         run: dotnet format Klyroo.Agent.slnx --verify-no-changes --no-restore --include src/ tests/ examples/
       - name: Pack

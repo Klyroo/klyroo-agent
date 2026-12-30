@@ -8,4 +8,8 @@
     <ProjectReference Include="..\..\src\Klyroo.Agent.Core\Klyroo.Agent.Core.csproj" />
     <ProjectReference Include="..\..\src\Klyroo.Agent\Klyroo.Agent.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- A NativeAOT publish then checks the whole library, not only the members this example calls. -->
+    <TrimmerRootAssembly Include="Klyroo.Agent.Core" />
+  </ItemGroup>
 </Project>
