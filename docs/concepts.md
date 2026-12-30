@@ -56,7 +56,8 @@ first check that fails:
    cancelled with the chat turn.
 5. **Run it.** The action calls the controller. An action that returns `false`, or refuses its argument with a reason
    (a select value that is not an option, a row number the file does not have), fails the step and the message says why.
-6. **Report it.** The new value is stored in `AgentActResult.Values`, the step is added to `Steps`, and one
+6. **Report it.** The new value is stored in `AgentActResult.Values`, the step is added to `Steps` as an `AgentActStepOutcome`
+   (the reference, the action and the value after it, `[redacted]` for a sensitive field), and one
    `ObservedChange` is delivered to subscribers.
 
 A form field that is not in effect refuses every step and is absent from `Snapshot` and `Query`. "In effect" is the rule
@@ -100,7 +101,9 @@ Everything the bridge reports or accepts has a type; no public member is an `obj
   wraps a `JsonElement` from a tool call. A number keeps its digits (`1.50` stays `1.50`, `long.MaxValue` stays that number).
   An object is not an argument: the step fails with `An object is not a valid value`.
 - **What a query returns** are `AgentRecord` subtypes: `AgentRowRecord`, `AgentIssueRecord`, `AgentColumnRecord`,
-  `AgentHeaderRecord` and `AgentQuestionRecord`.
+  `AgentHeaderRecord` and `AgentQuestionRecord` (whose `Choices` are `AgentQuestionChoice` values, to pass to `answerValue`).
+  The options of a select, a filter or a view list are the `Items` of a match: `AgentChoiceItem` values, with the `Value` to
+  pass to `setValue` or `toggle` and whether it is selected or disabled.
 - **What a tool call returns** is an `AgentToolResult`: `AgentSnapshotResult`, `AgentQueryResult`, `AgentActResult` or `AgentToolError`.
   A snapshot lists at most 100 components; `AgentSnapshotResult.Total` and `More` say how many there were and how many were left
   out, and the `snapshot` function of `Klyroo.Agent.AI` then ends its JSON array with `{"more": 21, "total": 121}`, as `klyroo-agent.js` does.

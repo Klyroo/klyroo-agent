@@ -35,7 +35,8 @@ public sealed class JsonCompatibilityTests
         var bridge = new AgentBridgeService();
         var form = new DynamicFormController(new DynamicFormSchema
         {
-            FormKey = "order", Title = "Order",
+            FormKey = "order",
+            Title = "Order",
             Steps =
             [
                 new DynamicStepSchema

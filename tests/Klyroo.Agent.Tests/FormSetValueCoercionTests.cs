@@ -254,7 +254,9 @@ public sealed class FormSetValueCoercionTests
     {
         var (agent, form) = Setup(new DynamicFieldSchema
         {
-            Key = "f", Label = "F", Kind = FormFieldKind.Select,
+            Key = "f",
+            Label = "F",
+            Kind = FormFieldKind.Select,
             Options = [new("a1", "Paris"), new("a2", "Paris")],
         });
         var ambiguous = await Set(agent, Json("\"paris\""));
@@ -270,7 +272,9 @@ public sealed class FormSetValueCoercionTests
         var allowed = new List<FormOptionItem> { new("a", "A") };
         var (agent, form) = Setup(new DynamicFieldSchema
         {
-            Key = "f", Label = "F", Kind = FormFieldKind.Select,
+            Key = "f",
+            Label = "F",
+            Kind = FormFieldKind.Select,
             OptionsFactory = _ => allowed,
         });
         Assert.False((await Set(agent, Json("\"b\""))).Ok);
@@ -320,7 +324,9 @@ public sealed class FormSetValueCoercionTests
     {
         var (agent, _) = Setup(new DynamicFieldSchema
         {
-            Key = "f", Label = "F", Kind = FormFieldKind.ArrayList,
+            Key = "f",
+            Label = "F",
+            Kind = FormFieldKind.ArrayList,
             Fields = [new DynamicFieldSchema { Key = "c", Label = "C" }],
         });
         var result = await Set(agent, Json("[]"));

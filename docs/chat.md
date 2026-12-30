@@ -135,7 +135,14 @@ A failure of the provider never ends the circuit. The chat shows it under the co
 | `Unavailable` | HTTP 5xx, overloaded | The assistant is unavailable right now. Try again in a moment. |
 | `Unknown` | anything else | Something went wrong while the assistant was answering. |
 
-The text of the exception is never shown: it can hold a key or an address. `OnError` receives an `AgentChatError` with the `Kind` and the `Exception` for your logs, and the session logs it through the `ILogger` of the services. When your provider throws its own exception types, map them with `AgentChatSessionOptions.ClassifyError`.
+The text of the exception is never shown: it can hold a key or an address. `OnError` receives an `AgentChatError` with the `Kind` and the `Exception` for your logs, and the session logs it through the `ILogger` of the services. When your provider throws its own exception types, map them to an `AgentChatErrorKind` with `AgentChatSessionOptions.ClassifyError`, and return `null` for the built-in rules (`AgentChatErrors.Classify`):
+
+```csharp
+var options = new AgentChatSessionOptions
+{
+    ClassifyError = exception => exception is QuotaException ? AgentChatErrorKind.RateLimited : null,
+};
+```
 
 Retry runs the failed request again: the text of the failed answer goes, the tool calls that had returned stay, so they do not run twice. The last answer has Regenerate and Copy buttons; the last message of the user has Edit, which puts it back in the prompt: sending replaces it and the answer that followed. Turn them off with `AllowRegenerate`, `AllowEdit` and `AllowCopy`.
 
@@ -156,7 +163,13 @@ The answer of a model is untrusted: a prompt injection in a page or a document i
 - Code blocks are text with a copy button; the language of the fence is kept only when it is a plain name.
 - Text over 100,000 characters, or nesting the parser refuses, is shown as encoded text.
 
-`AgentChatMarkdown.Render`, `ToHtml` and `IsAllowedUrl` give the same rules to your own components.
+Use the component for any text a model wrote, outside a chat too:
+
+```razor
+<KlyAgentMarkdown Text="@_summary" Class="text-sm" />
+```
+
+`AgentChatMarkdown.ToHtml` and `IsAllowedUrl` give the same rules to your own components, and `AgentChatMarkdown.Render` returns the answer as `AgentMarkdownBlock` values: safe HTML in `Html`, or a code block with its `Code` and `Language`, for a component that draws the code itself.
 
 ## Render modes
 
@@ -172,7 +185,7 @@ The answer of a model is untrusted: a prompt injection in a page or a document i
 
 - The conversation is a `role="log"` region that is not live (`aria-live="off"`), so a screen reader does not read the answer token by token. When an answer is complete, `KlyChatMessages` announces it once in a polite live region. The chat adds its own polite region for what the list does not announce: an approval that waits and an answer that was stopped. An error is a `role="alert"`.
 - Every button has a name in the locale: Edit your message, Regenerate the answer, Copy the answer, Copy the code, Approve, Deny, Retry.
-- The texts follow the `KlyLocale` of the page, in the twelve locales of Klyroo.UI (English and French reviewed, the others drafts awaiting review). Change any of them once at startup:
+- The texts (`AgentChatTexts`, one set per locale in `AgentChatLocales`) follow the `KlyLocale` of the page, in the twelve locales of Klyroo.UI (English and French reviewed, the others drafts awaiting review). Change any of them once at startup:
 
 ```csharp
 builder.Services.AddKlyrooAgentChat(o => o
@@ -208,6 +221,77 @@ if (session.PendingApprovals is [var approval, ..])
 ```
 
 `Changed` is raised at most once per `UpdateInterval` while tokens stream. `Stop`, `RetryAsync`, `RegenerateAsync`, `EditLastUserMessageAsync`, `DenyAsync` and `Clear` complete the API; every command takes a `CancellationToken`, and disposing the session cancels what runs.
+
+### Draw the conversation yourself
+
+A session holds `AgentChatMessage` values. Each has a role and its parts in the order they arrived, and a part is an `AgentChatTextPart`, an `AgentChatReasoningPart` or an `AgentChatToolPart`:
+
+```razor
+@using Klyroo.Agent.AI
+@using Klyroo.Agent.Chat
+@implements IDisposable
+
+@foreach (AgentChatMessage message in Session.Messages)
+{
+    <article @key="message.Id">
+        <h3>@(message.Role == AgentChatRole.User ? "You" : "Assistant")</h3>
+        @foreach (AgentChatPart part in message.Parts)
+        {
+            @switch (part)
+            {
+                case AgentChatTextPart text when message.Role == AgentChatRole.User:
+                    <p>@text.Text</p>
+                    break;
+                case AgentChatTextPart text:
+                    <KlyAgentMarkdown Text="@text.Text" />
+                    break;
+                case AgentChatReasoningPart reasoning:
+                    <details><summary>Reasoning</summary>@reasoning.Text</details>
+                    break;
+                case AgentChatToolPart tool:
+                    <p>@tool.Name: @Describe(tool.State)</p>
+                    @if (tool.Approval is { State: AgentChatApprovalState.Pending } approval)
+                    {
+                        <p>@string.Join(", ", approval.Steps.Select(s => $"{s.Action} on {s.Ref}"))</p>
+                        <button type="button" @onclick="() => Session.ApproveAsync(approval)">Approve</button>
+                        <button type="button" @onclick="() => Session.DenyAsync(approval)">Deny</button>
+                    }
+                    break;
+            }
+        }
+    </article>
+}
+
+@if (Session.Status == AgentChatStatus.Error)
+{
+    <p role="alert">The assistant could not answer. <button type="button" @onclick="() => Session.RetryAsync()">Retry</button></p>
+}
+
+@code {
+    [Parameter, EditorRequired] public AgentChatSession Session { get; set; } = default!;
+
+    protected override void OnInitialized() => Session.Changed += Refresh;
+
+    public void Dispose() => Session.Changed -= Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private static string Describe(AgentChatToolState state) => state switch
+    {
+        AgentChatToolState.Running => "running",
+        AgentChatToolState.AwaitingApproval => "waiting for you",
+        AgentChatToolState.Completed => "done",
+        AgentChatToolState.Denied => "refused",
+        AgentChatToolState.Cancelled => "stopped",
+        _ => "failed",
+    };
+}
+```
+
+- Use the `Id` of a message and of a part as the `@key`: it stays the same while the answer streams.
+- `AgentChatStatus` says whether a message can be sent (`Idle`), the request waits for its first token (`Submitted`), the answer arrives (`Streaming`) or the user must decide (`AwaitingApproval`).
+- An answer is untrusted Markdown. Do not write it as a `MarkupString`; let `KlyAgentMarkdown` render it.
+- An `AgentChatApproval` also has the `ToolName` and the `Arguments` of the call, for a tool of yours that has no bridge steps.
 
 ## Test a chat
 

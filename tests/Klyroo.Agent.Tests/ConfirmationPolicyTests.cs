@@ -194,7 +194,8 @@ public sealed class ConfirmationPolicyTests
         var submits = 0;
         var form = new DynamicFormController(new DynamicFormSchema
         {
-            FormKey = "f", Title = "F",
+            FormKey = "f",
+            Title = "F",
             Fields = [new DynamicFieldSchema { Key = "a", Label = "A" }],
             OnSubmit = _ =>
             {

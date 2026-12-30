@@ -259,87 +259,87 @@ public sealed partial class AgentBridgeService
         switch (action)
         {
             case "assignColumn":
-            {
-                var column = FindColumn(importer, AgentArgs.Text(args, 0));
-                if (column is null) return StepResult.Fail($"\"{AgentArgs.Text(args, 0)}\" is not a column of this import. Use query with collection \"columns\".");
-                if (!importer.FileLoaded) return StepResult.Fail("no file is loaded.");
-                if (importer.MappingLocked) return StepResult.Fail(MappingLockedReason(importer));
-                int headerIndex;
-                if (args.Count > 1 && AgentArgs.IsNumber(args[1]) && AgentArgs.TryInt(args[1], out headerIndex))
                 {
-                    if (headerIndex < 0 || headerIndex >= importer.Headers.Count)
-                        return StepResult.Fail($"the file has no column with index {headerIndex}. Use query with collection \"headers\".");
+                    var column = FindColumn(importer, AgentArgs.Text(args, 0));
+                    if (column is null) return StepResult.Fail($"\"{AgentArgs.Text(args, 0)}\" is not a column of this import. Use query with collection \"columns\".");
+                    if (!importer.FileLoaded) return StepResult.Fail("no file is loaded.");
+                    if (importer.MappingLocked) return StepResult.Fail(MappingLockedReason(importer));
+                    int headerIndex;
+                    if (args.Count > 1 && AgentArgs.IsNumber(args[1]) && AgentArgs.TryInt(args[1], out headerIndex))
+                    {
+                        if (headerIndex < 0 || headerIndex >= importer.Headers.Count)
+                            return StepResult.Fail($"the file has no column with index {headerIndex}. Use query with collection \"headers\".");
+                    }
+                    else
+                    {
+                        var header = AgentArgs.Text(args, 1);
+                        if (string.IsNullOrWhiteSpace(header)) return StepResult.Fail("give the header text, or the index of a file column.");
+                        var exact = Enumerable.Range(0, importer.Headers.Count).Where(i => string.Equals(importer.Headers[i], header, StringComparison.Ordinal)).ToList();
+                        var matches = exact.Count > 0
+                            ? exact
+                            : Enumerable.Range(0, importer.Headers.Count).Where(i => Normalize(importer.Headers[i]) == Normalize(header)).ToList();
+                        if (matches.Count == 0) return StepResult.Fail($"no file column is headed \"{header}\". Use query with collection \"headers\".");
+                        if (matches.Count > 1) return StepResult.Fail($"{matches.Count} file columns are headed \"{header}\" (indexes {string.Join(", ", matches)}). Pass the index as a number.");
+                        headerIndex = matches[0];
+                    }
+                    importer.AssignColumn(column.Key, headerIndex);
+                    return true;
                 }
-                else
-                {
-                    var header = AgentArgs.Text(args, 1);
-                    if (string.IsNullOrWhiteSpace(header)) return StepResult.Fail("give the header text, or the index of a file column.");
-                    var exact = Enumerable.Range(0, importer.Headers.Count).Where(i => string.Equals(importer.Headers[i], header, StringComparison.Ordinal)).ToList();
-                    var matches = exact.Count > 0
-                        ? exact
-                        : Enumerable.Range(0, importer.Headers.Count).Where(i => Normalize(importer.Headers[i]) == Normalize(header)).ToList();
-                    if (matches.Count == 0) return StepResult.Fail($"no file column is headed \"{header}\". Use query with collection \"headers\".");
-                    if (matches.Count > 1) return StepResult.Fail($"{matches.Count} file columns are headed \"{header}\" (indexes {string.Join(", ", matches)}). Pass the index as a number.");
-                    headerIndex = matches[0];
-                }
-                importer.AssignColumn(column.Key, headerIndex);
-                return true;
-            }
             case "ignoreColumn":
             case "resetColumn":
-            {
-                var column = FindColumn(importer, AgentArgs.Text(args, 0));
-                if (column is null) return StepResult.Fail($"\"{AgentArgs.Text(args, 0)}\" is not a column of this import. Use query with collection \"columns\".");
-                if (importer.MappingLocked) return StepResult.Fail(MappingLockedReason(importer));
-                if (action == "ignoreColumn") importer.IgnoreColumn(column.Key);
-                else importer.ResetColumn(column.Key);
-                return true;
-            }
+                {
+                    var column = FindColumn(importer, AgentArgs.Text(args, 0));
+                    if (column is null) return StepResult.Fail($"\"{AgentArgs.Text(args, 0)}\" is not a column of this import. Use query with collection \"columns\".");
+                    if (importer.MappingLocked) return StepResult.Fail(MappingLockedReason(importer));
+                    if (action == "ignoreColumn") importer.IgnoreColumn(column.Key);
+                    else importer.ResetColumn(column.Key);
+                    return true;
+                }
             case "answerValue":
                 return AnswerValue(importer, args);
             case "editCell":
-            {
-                if (args.Count < 3) return StepResult.Fail("expected rowNumber, field and text.");
-                if (!TryRowIndexes(importer, [args[0]], out var indexes, out var numbers, out var error)) return StepResult.Fail(error!);
-                if (LockedRowsReason(importer, indexes, numbers) is { } locked) return StepResult.Fail(locked);
-                var column = FindColumn(importer, AgentArgs.Text(args, 1));
-                if (column is null) return StepResult.Fail($"\"{AgentArgs.Text(args, 1)}\" is not a column of this import.");
-                if (!column.Editable) return StepResult.Fail($"the column \"{column.EffectiveLabel}\" is not editable.");
-                var text = args[2].ValueKind switch
                 {
-                    JsonValueKind.Null or JsonValueKind.Undefined => "",
-                    JsonValueKind.String => args[2].GetString(),
-                    JsonValueKind.True => "true",
-                    JsonValueKind.False => "false",
-                    JsonValueKind.Number => args[2].GetRawText(), // the digits as sent: 12345678901234567890 stays that text
-                    _ => null,
-                };
-                if (text is null) return StepResult.Fail("the cell text must be text, a number or a boolean.");
-                importer.EditCell(indexes[0], column.Key, text);
-                return true;
-            }
+                    if (args.Count < 3) return StepResult.Fail("expected rowNumber, field and text.");
+                    if (!TryRowIndexes(importer, [args[0]], out var indexes, out var numbers, out var error)) return StepResult.Fail(error!);
+                    if (LockedRowsReason(importer, indexes, numbers) is { } locked) return StepResult.Fail(locked);
+                    var column = FindColumn(importer, AgentArgs.Text(args, 1));
+                    if (column is null) return StepResult.Fail($"\"{AgentArgs.Text(args, 1)}\" is not a column of this import.");
+                    if (!column.Editable) return StepResult.Fail($"the column \"{column.EffectiveLabel}\" is not editable.");
+                    var text = args[2].ValueKind switch
+                    {
+                        JsonValueKind.Null or JsonValueKind.Undefined => "",
+                        JsonValueKind.String => args[2].GetString(),
+                        JsonValueKind.True => "true",
+                        JsonValueKind.False => "false",
+                        JsonValueKind.Number => args[2].GetRawText(), // the digits as sent: 12345678901234567890 stays that text
+                        _ => null,
+                    };
+                    if (text is null) return StepResult.Fail("the cell text must be text, a number or a boolean.");
+                    importer.EditCell(indexes[0], column.Key, text);
+                    return true;
+                }
             case "discardRows":
             case "restoreRows":
-            {
-                if (!TryRowIndexes(importer, args, out var indexes, out var numbers, out var error)) return StepResult.Fail(error!);
-                if (LockedRowsReason(importer, indexes, numbers) is { } locked) return StepResult.Fail(locked);
-                if (action == "discardRows") importer.DiscardRows(indexes);
-                else importer.RestoreRows(indexes);
-                return true;
-            }
+                {
+                    if (!TryRowIndexes(importer, args, out var indexes, out var numbers, out var error)) return StepResult.Fail(error!);
+                    if (LockedRowsReason(importer, indexes, numbers) is { } locked) return StepResult.Fail(locked);
+                    if (action == "discardRows") importer.DiscardRows(indexes);
+                    else importer.RestoreRows(indexes);
+                    return true;
+                }
             case "nextStep":
                 return importer.NextStep() ? true : StepResult.Fail(StepBlockedReason(importer, "next"));
             case "previousStep":
                 return importer.PreviousStep() ? true : StepResult.Fail(StepBlockedReason(importer, "previous"));
             case "submit":
-            {
-                if (!importer.CanSubmit) return StepResult.Fail(CannotSubmitReason(importer));
-                await importer.SubmitAsync();
-                if (importer.SubmitStatus == SpreadsheetSubmitStatus.Done && importer.RejectedCount == 0) return true;
-                return importer.SubmitStatus == SpreadsheetSubmitStatus.Done
-                    ? StepResult.Fail($"{importer.RejectedCount} rows were rejected by the server; use query with collection \"issues\".")
-                    : StepResult.Fail(importer.SubmitError ?? $"the submit ended with status {importer.SubmitStatus}.");
-            }
+                {
+                    if (!importer.CanSubmit) return StepResult.Fail(CannotSubmitReason(importer));
+                    await importer.SubmitAsync();
+                    if (importer.SubmitStatus == SpreadsheetSubmitStatus.Done && importer.RejectedCount == 0) return true;
+                    return importer.SubmitStatus == SpreadsheetSubmitStatus.Done
+                        ? StepResult.Fail($"{importer.RejectedCount} rows were rejected by the server; use query with collection \"issues\".")
+                        : StepResult.Fail(importer.SubmitError ?? $"the submit ended with status {importer.SubmitStatus}.");
+                }
             case "clearFile":
                 importer.ClearFile();
                 return true;
@@ -364,20 +364,20 @@ public sealed partial class AgentBridgeService
         switch (Normalize(AgentArgs.Text(args, 2)))
         {
             case "map":
-            {
-                var wanted = AgentArgs.Text(args, 3);
-                if (string.IsNullOrWhiteSpace(wanted)) return StepResult.Fail("map needs the value or label of the choice to map to.");
-                var choice = question.Choices.FirstOrDefault(c => string.Equals(c.Value, wanted, StringComparison.Ordinal));
-                if (choice is null)
                 {
-                    var byLabel = question.Choices.Where(c => Normalize(c.Label) == Normalize(wanted)).ToList();
-                    if (byLabel.Count > 1) return StepResult.Fail($"\"{wanted}\" matches several choices by label. Use the choice value.");
-                    choice = byLabel.FirstOrDefault();
+                    var wanted = AgentArgs.Text(args, 3);
+                    if (string.IsNullOrWhiteSpace(wanted)) return StepResult.Fail("map needs the value or label of the choice to map to.");
+                    var choice = question.Choices.FirstOrDefault(c => string.Equals(c.Value, wanted, StringComparison.Ordinal));
+                    if (choice is null)
+                    {
+                        var byLabel = question.Choices.Where(c => Normalize(c.Label) == Normalize(wanted)).ToList();
+                        if (byLabel.Count > 1) return StepResult.Fail($"\"{wanted}\" matches several choices by label. Use the choice value.");
+                        choice = byLabel.FirstOrDefault();
+                    }
+                    if (choice is null) return StepResult.Fail($"\"{wanted}\" is not one of the choices ({string.Join(", ", question.Choices.Select(c => c.Value))}).");
+                    answer = new SpreadsheetValueAnswer(SpreadsheetValueAnswerAction.Map, choice.Value, choice.Label);
+                    break;
                 }
-                if (choice is null) return StepResult.Fail($"\"{wanted}\" is not one of the choices ({string.Join(", ", question.Choices.Select(c => c.Value))}).");
-                answer = new SpreadsheetValueAnswer(SpreadsheetValueAnswerAction.Map, choice.Value, choice.Label);
-                break;
-            }
             case "leaveempty":
                 answer = new SpreadsheetValueAnswer(SpreadsheetValueAnswerAction.LeaveEmpty);
                 break;

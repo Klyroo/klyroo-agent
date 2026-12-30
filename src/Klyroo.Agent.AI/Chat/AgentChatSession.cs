@@ -462,40 +462,40 @@ public sealed class AgentChatSession : IDisposable
                     AppendReasoning(assistant, reasoning.Text);
                     break;
                 case FunctionCallContent call:
-                {
-                    var part = ToolPart(assistant, call.CallId, call.Name);
-                    part.Arguments = ReadOnly(call.Arguments);
-                    important = true;
-                    break;
-                }
-                case FunctionResultContent result:
-                {
-                    if (FindToolPart(assistant, result.CallId) is { } part)
                     {
-                        part.Result = result.Result;
-                        if (part.State is not AgentChatToolState.Denied)
-                        {
-                            part.State = result.Exception is null ? AgentChatToolState.Completed : AgentChatToolState.Failed;
-                        }
-                        important = true;
-                    }
-                    break;
-                }
-                case ToolApprovalRequestContent request:
-                {
-                    var call = request.ToolCall as FunctionCallContent;
-                    var part = ToolPart(assistant, request.ToolCall.CallId, call?.Name ?? "tool");
-                    if (call is not null)
-                    {
+                        var part = ToolPart(assistant, call.CallId, call.Name);
                         part.Arguments = ReadOnly(call.Arguments);
+                        important = true;
+                        break;
                     }
-                    var approval = new AgentChatApproval(NextId("a"), part.Name, part.Arguments, StepsOf(part.Name, part.Arguments)) { Request = request };
-                    part.State = AgentChatToolState.AwaitingApproval;
-                    part.Approval = approval;
-                    _pending.Add(approval);
-                    important = true;
-                    break;
-                }
+                case FunctionResultContent result:
+                    {
+                        if (FindToolPart(assistant, result.CallId) is { } part)
+                        {
+                            part.Result = result.Result;
+                            if (part.State is not AgentChatToolState.Denied)
+                            {
+                                part.State = result.Exception is null ? AgentChatToolState.Completed : AgentChatToolState.Failed;
+                            }
+                            important = true;
+                        }
+                        break;
+                    }
+                case ToolApprovalRequestContent request:
+                    {
+                        var call = request.ToolCall as FunctionCallContent;
+                        var part = ToolPart(assistant, request.ToolCall.CallId, call?.Name ?? "tool");
+                        if (call is not null)
+                        {
+                            part.Arguments = ReadOnly(call.Arguments);
+                        }
+                        var approval = new AgentChatApproval(NextId("a"), part.Name, part.Arguments, StepsOf(part.Name, part.Arguments)) { Request = request };
+                        part.State = AgentChatToolState.AwaitingApproval;
+                        part.Approval = approval;
+                        _pending.Add(approval);
+                        important = true;
+                        break;
+                    }
             }
         }
         return important;

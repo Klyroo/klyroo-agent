@@ -110,7 +110,8 @@ public sealed class FormWriteGuardTests
     {
         var form = new DynamicFormController(new DynamicFormSchema
         {
-            FormKey = "f", Title = "F",
+            FormKey = "f",
+            Title = "F",
             Fields = [new DynamicFieldSchema { Key = "pw", Label = "Pw", Kind = FormFieldKind.Password, DefaultValue = "a" }],
         });
         var agent = new AgentBridgeService();

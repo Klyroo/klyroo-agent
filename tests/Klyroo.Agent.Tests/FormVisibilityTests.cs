@@ -12,7 +12,8 @@ public sealed class FormVisibilityTests
     {
         var form = new DynamicFormController(new DynamicFormSchema
         {
-            FormKey = "f", Title = "F",
+            FormKey = "f",
+            Title = "F",
             Fields =
             [
                 new DynamicFieldSchema { Key = "name", Label = "Name" },
@@ -39,7 +40,8 @@ public sealed class FormVisibilityTests
         var showGroup = false;
         var form = new DynamicFormController(new DynamicFormSchema
         {
-            FormKey = "f", Title = "F",
+            FormKey = "f",
+            Title = "F",
             Fields =
             [
                 new DynamicFieldSchema
@@ -84,7 +86,8 @@ public sealed class FormVisibilityTests
         var skipSecond = true;
         var form = new DynamicFormController(new DynamicFormSchema
         {
-            FormKey = "w", Title = "W",
+            FormKey = "w",
+            Title = "W",
             Steps =
             [
                 new DynamicStepSchema { Key = "one", Title = "One", Fields = [new DynamicFieldSchema { Key = "a", Label = "A" }] },

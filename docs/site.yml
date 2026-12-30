@@ -42,6 +42,12 @@ nav:
     pages:
       - guides
       - chat
+  - components
+# BEGIN generated components navigation
+  - group: All components
+    pages:
+      - components/agent-chat
+# END generated components navigation
   - group: Reference
     pages:
       - page: api-reference

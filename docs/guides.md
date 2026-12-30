@@ -193,7 +193,7 @@ more than one. The `submit` step is `Ok` only when the importer ends in the `Don
 
 Goal: connect `Snapshot`, `Query` and `ActAsync` to a tool-calling model or an MCP server.
 
-`GetToolDefinitions` returns the name, description, hints and `InputSchema` of the three tools. The schema is a
+`GetToolDefinitions` returns an `AgentToolDefinition` for each of the three tools: its name, description, hints and `InputSchema`. The schema is a
 `JsonElement` with the same shape as the `inputSchema` of the tools in `klyroo-agent.js`, so you can hand it to a model
 or an MCP server as is. `InvokeToolAsync` runs a call from its tool name and its raw JSON arguments:
 

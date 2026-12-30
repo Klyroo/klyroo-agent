@@ -52,7 +52,8 @@ internal sealed class FakeStreamingClient(params FakeStreamingClient.Turn[] scri
 
     /// <summary>A tool call.</summary>
     public static Turn Call(string id, string tool, string json = "{}") => (_, token) => One(new ChatResponseUpdate(ChatRole.Assistant,
-        [new FunctionCallContent(id, tool, JsonSerializer.Deserialize<Dictionary<string, object?>>(json))]) { MessageId = "call-" + id }, token);
+        [new FunctionCallContent(id, tool, JsonSerializer.Deserialize<Dictionary<string, object?>>(json))])
+    { MessageId = "call-" + id }, token);
 
     /// <summary>Several turns streamed one after the other as one answer: text, then a tool call.</summary>
     public static Turn Then(params Turn[] turns) => (messages, token) => Concat(turns, messages, token);

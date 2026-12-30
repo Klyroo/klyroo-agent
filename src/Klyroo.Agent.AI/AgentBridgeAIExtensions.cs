@@ -84,24 +84,24 @@ public static class AgentBridgeAIExtensions
             switch (mode)
             {
                 case ActMode.RefuseConfirmationSteps:
-                {
-                    // The run stops at the first step that needs confirmation; the message tells the model where to continue.
-                    AgentActStep? blocked = null;
-                    result = await bridge.InvokeToolAsync(tool, json, (step, confirm) =>
                     {
-                        if (!confirm) return Task.FromResult(true);
-                        blocked ??= step;
-                        return Task.FromResult(false);
-                    }, cancellationToken);
-                    if (blocked is not null && result is AgentActResult { Ok: false } refused)
-                    {
-                        result = refused with
+                        // The run stops at the first step that needs confirmation; the message tells the model where to continue.
+                        AgentActStep? blocked = null;
+                        result = await bridge.InvokeToolAsync(tool, json, (step, confirm) =>
                         {
-                            Error = $"{refused.Error} The action \"{blocked.Action}\" on \"{blocked.Ref}\" needs confirmation: call {ActWithApprovalName} with the remaining steps, starting at this one, and the user will be asked to approve.",
-                        };
+                            if (!confirm) return Task.FromResult(true);
+                            blocked ??= step;
+                            return Task.FromResult(false);
+                        }, cancellationToken);
+                        if (blocked is not null && result is AgentActResult { Ok: false } refused)
+                        {
+                            result = refused with
+                            {
+                                Error = $"{refused.Error} The action \"{blocked.Action}\" on \"{blocked.Ref}\" needs confirmation: call {ActWithApprovalName} with the remaining steps, starting at this one, and the user will be asked to approve.",
+                            };
+                        }
+                        break;
                     }
-                    break;
-                }
                 case ActMode.ApproveAll:
                     // The host approved this call before it ran. AgentBridgeService.AllowPolicy still applies on top.
                     result = await bridge.InvokeToolAsync(tool, json, (_, _) => Task.FromResult(true), cancellationToken);
