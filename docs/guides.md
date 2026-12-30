@@ -85,8 +85,10 @@ public sealed class Onboarding
 }
 ```
 
-`nextStep` and `submit` return `false` when the form refuses them, for example because a required field is empty.
-The step then fails with `returned false` and the run stops, so check `result.Error` instead of assuming progress.
+When the form refuses `nextStep` or `submit`, for example because a required field is empty, the step fails and the run
+stops, so check `result.Error` instead of assuming progress. The error lists the fields to correct with the messages a
+person sees: `the form has errors. "Organization": This field is required.` The message of a sensitive field is left
+out, and the model is told that the user has to fill it in.
 Use `agent.Snapshot(includeOffPage: false)` to show an agent only the fields that are rendered.
 
 ## Control a dashboard

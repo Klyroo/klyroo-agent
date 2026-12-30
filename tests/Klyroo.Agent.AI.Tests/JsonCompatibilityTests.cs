@@ -13,7 +13,8 @@ namespace Klyroo.Agent.AI.Tests;
 /// the text of the list with the option), so <c>query-all.json</c> was edited by hand to <c>selected: true</c> for the chosen option "cheese".
 /// A second value differs on purpose: the untyped bridge let the model write the password field "Secret", the typed one refuses it unless the application opts in
 /// (<c>allowSensitiveWrites</c>), so <c>act-form-ok.json</c> ends with the refusal of step 6 instead of a successful write.
-/// Two kinds of error text differ on purpose: a refused filter value says why and lists the options (<c>act-dashboard-fail.json</c> said "returned false"),
+/// Three kinds of error text differ on purpose: a refused filter value says why and lists the options (<c>act-dashboard-fail.json</c> said "returned false"),
+/// a form that refuses its next step names the fields with an error (<c>act-form-nextstep.json</c> said "returned false"),
 /// and a reason that ends with a full stop no longer gets a second one (<c>act-form-fail.json</c>, <c>act-sheet-fail.json</c>).
 /// </summary>
 public sealed class JsonCompatibilityTests
