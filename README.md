@@ -4,11 +4,11 @@ A semantic bridge that lets AI agents read and operate Klyroo forms, dashboards 
 
 [![CI](https://github.com/klyroo/klyroo-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/klyroo/klyroo-agent/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/Klyroo.Agent.svg)](https://www.nuget.org/packages/Klyroo.Agent)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/klyroo/klyroo-agent/blob/main/LICENSE) [![Docs](https://img.shields.io/badge/docs-agent.klyroo.xyz-6366f1)](https://agent.klyroo.xyz/) [![Good first issues](https://img.shields.io/github/issues/Klyroo/klyroo-agent/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Klyroo/klyroo-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/klyroo/klyroo-agent/blob/main/LICENSE) [![Docs](https://img.shields.io/badge/docs-agent.klyroo.xyz-6366f1)](https://agent.klyroo.xyz/) [![Discord](https://img.shields.io/badge/discord-join%20the%20community-5865F2?logo=discord&logoColor=white)](https://klyroo.xyz/discord/) [![Good first issues](https://img.shields.io/github/issues/Klyroo/klyroo-agent/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Klyroo/klyroo-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
 
 [![The Klyroo.Agent playground: a console where you type the JSON a model would send to the snapshot, query and act tools and read what the bridge returns for a live signup wizard, the target and confirmation policy knobs on the left and the C# code on the right](https://raw.githubusercontent.com/Klyroo/klyroo-agent/main/.github/assets/playground-light.png)](https://klyroo.xyz/playground/agent/)
 
-**[Documentation](https://agent.klyroo.xyz/)** · **[Open the playground](https://klyroo.xyz/playground/agent/)** · [Getting started](docs/getting-started.md) · [Guides](docs/guides.md) · [Contributing](CONTRIBUTING.md)
+**[Documentation](https://agent.klyroo.xyz/)** · **[Open the playground](https://klyroo.xyz/playground/agent/)** · [Getting started](docs/getting-started.md) · [Guides](docs/guides.md) · [Contributing](CONTRIBUTING.md) · **[Discord](https://klyroo.xyz/discord/)**
 
 An agent that drives a UI through CSS selectors breaks whenever the markup changes. Klyroo.Agent skips the markup:
 you register the controllers behind your UI, and the agent works with their labels, values and named actions. The
@@ -193,6 +193,7 @@ Klyroo.Agent is built in the open, and a contribution of any size helps, from a 
 - **Pick a [good first issue](https://github.com/Klyroo/klyroo-agent/issues?q=is%3Aopen+label%3A%22good+first+issue%22).** Each one names the files to touch and how to check the result, and you can ask questions on the issue itself.
 - **Pin down a documented behavior of the browser runtime.** The tests in `packages/agent/test/act.test.mjs` cover `act` and its policies, but nothing yet checks `registerWebMcp` or the caps of `snapshot` (100 elements) and `query` (50 matches). One test, run with `node --test` and no dependencies, is a complete pull request.
 - **Improve the documentation.** Every page of [agent.klyroo.xyz](https://agent.klyroo.xyz/) has an "Edit this page" link to its Markdown file in `docs/`.
+- **Join the community on [Discord](https://klyroo.xyz/discord/).** Ask for help, show what you build with Klyroo, and talk with the people who write it.
 - **Report what surprised you.** A bug report with a minimal reproduction, or a question in [Discussions](https://github.com/Klyroo/klyroo-agent/discussions), shows us where the library or its docs fall short.
 
 [CONTRIBUTING.md](https://github.com/klyroo/klyroo-agent/blob/main/CONTRIBUTING.md) walks you from a fresh clone to an open pull request, with a map of the code. Please follow the [code of conduct](https://github.com/klyroo/klyroo-agent/blob/main/CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](https://github.com/klyroo/klyroo-agent/blob/main/SECURITY.md).

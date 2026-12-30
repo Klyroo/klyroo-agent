@@ -3,6 +3,9 @@ contact_links:
   - name: Question or idea
     url: https://github.com/klyroo/klyroo-agent/discussions
     about: Ask questions and discuss ideas in GitHub Discussions.
+  - name: Community chat
+    url: https://klyroo.xyz/discord/
+    about: Get quick help and meet the community on Discord.
   - name: Security vulnerability
     url: https://github.com/klyroo/klyroo-agent/security/advisories/new
     about: Report security problems privately, never in a public issue.
