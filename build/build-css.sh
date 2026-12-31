@@ -2,6 +2,8 @@
 # Rebuilds src/Klyroo.Agent.Chat/wwwroot/klyroo-agent-chat.css: the Tailwind theme variables and the utility classes that the Razor
 # and C# sources of src/Klyroo.Agent.Chat use, without the preflight (klyroo.css of Klyroo.UI carries it). Run it when a change adds
 # or removes a utility class, and commit the result with the change. Only .razor and .cs files are scanned.
+# The rules klyroo.css already holds are left out: a second copy of .flex, loaded later, would win over its .lg:hidden. klyroo-ui and
+# klyroo-stack (for the script) have to be next to this repository.
 #
 #   build/build-css.sh [path-to-tailwindcss-binary]
 #
@@ -21,3 +23,4 @@ cat > "$input" <<CSS
 @source '$here/src/Klyroo.Agent.Chat/**/*.{razor,cs}';
 CSS
 (cd "$here" && "$tw" -i "$input" -o src/Klyroo.Agent.Chat/wwwroot/klyroo-agent-chat.css --minify)
+node "$here/../klyroo-stack/build/dedupe-stack-css.mjs" "$here/src/Klyroo.Agent.Chat/wwwroot/klyroo-agent-chat.css"
