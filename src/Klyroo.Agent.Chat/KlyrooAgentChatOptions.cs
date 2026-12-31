@@ -8,8 +8,10 @@ namespace Klyroo.Agent.Chat;
 /// <see cref="KlyrooOptions"/> (<see cref="KlyrooOptions.Extension{T}"/>). Configure it with <c>services.AddKlyrooAgentChat(c =&gt; ...)</c>, in code shared by the
 /// server and the WebAssembly client.
 /// </summary>
-public sealed class KlyrooAgentChatOptions
+public sealed class KlyrooAgentChatOptions : Klyroo.UI.Theming.IKlyThemeExtension
 {
+    IEnumerable<Klyroo.UI.Theming.ComponentTheme> Klyroo.UI.Theming.IKlyThemeExtension.AllThemes => [AgentChat];
+
     /// <summary>Creates the options with the built-in theme and the texts of <see cref="AgentChatLocales"/>.</summary>
     public KlyrooAgentChatOptions() { }
 

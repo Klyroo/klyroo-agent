@@ -44,7 +44,7 @@ public sealed class DispatcherTests
     }
 
     private static ChatMessage Call(string id, string tool, string json) =>
-        new(ChatRole.Assistant, [new FunctionCallContent(id, tool, System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object?>>(json))]);
+        new(ChatRole.Assistant, [new FunctionCallContent(id, tool, System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object?>>(json, AIJsonUtilities.DefaultOptions))]);
 
     private static async Task<(DynamicFormController Form, List<bool> OnDispatcher)> ChatOnDispatcher(bool streaming, AgentConfirmationMode mode)
     {

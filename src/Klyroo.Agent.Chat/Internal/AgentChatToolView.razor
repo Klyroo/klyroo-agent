@@ -6,7 +6,7 @@
 
 @* A tool call of an answer, as a KlyChatTool card: its name, its state, its input and output on demand, and the Approve and Deny buttons while it waits. *@
 <KlyChatTool Text="@Title" Suffix="@StateText" Loading="@(Part.State == AgentChatToolState.Running)" Error="@(Part.State == AgentChatToolState.Failed)"
-             Variant="ChatToolVariant.Card" Actions="@(_pending is null ? null : ApprovalFragment)"
+             Variant="KlyChatToolVariant.Card" Actions="@(_pending is null ? null : ApprovalFragment)"
              data-kly-agent-tool="@Part.Name" data-tool-state="@StateValue">
     @if (Template is not null)
     {

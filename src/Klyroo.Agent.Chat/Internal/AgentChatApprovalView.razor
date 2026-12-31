@@ -22,7 +22,7 @@
     }
     <div class="@Slots["approvalActions"]">
         <KlyButton Size="KlySize.Sm" Color="KlyColor.Primary" OnClick="@(() => OnApprove.InvokeAsync(Approval))" data-kly-agent-approve>@Texts.Approve</KlyButton>
-        <KlyButton Size="KlySize.Sm" Color="KlyColor.Neutral" Variant="ButtonVariant.Outline" OnClick="@(() => OnDeny.InvokeAsync(Approval))" data-kly-agent-deny>@Texts.Deny</KlyButton>
+        <KlyButton Size="KlySize.Sm" Color="KlyColor.Neutral" Variant="KlyButtonVariant.Outline" OnClick="@(() => OnDeny.InvokeAsync(Approval))" data-kly-agent-deny>@Texts.Deny</KlyButton>
     </div>
 </div>
 

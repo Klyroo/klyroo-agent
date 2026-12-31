@@ -179,17 +179,17 @@ public partial class KlyAgentChat
     };
 
     // The prompt: Stop while a request runs (an approval of the bridge policy included), Retry after an error.
-    private ChatStatus PromptStatus => _session.Status == AgentChatStatus.Error
-        ? ChatStatus.Error
-        : _session.IsBusy ? (_session.Status == AgentChatStatus.Submitted ? ChatStatus.Submitted : ChatStatus.Streaming) : ChatStatus.Idle;
+    private KlyChatStatus PromptStatus => _session.Status == AgentChatStatus.Error
+        ? KlyChatStatus.Error
+        : _session.IsBusy ? (_session.Status == AgentChatStatus.Submitted ? KlyChatStatus.Submitted : KlyChatStatus.Streaming) : KlyChatStatus.Idle;
 
     // The list: the typing indicator while the model works, not while the user is asked to approve.
-    private ChatStatus ListStatus => _session.Status switch
+    private KlyChatStatus ListStatus => _session.Status switch
     {
-        AgentChatStatus.Error => ChatStatus.Error,
-        AgentChatStatus.Submitted => ChatStatus.Submitted,
-        AgentChatStatus.Streaming => ChatStatus.Streaming,
-        _ => ChatStatus.Idle,
+        AgentChatStatus.Error => KlyChatStatus.Error,
+        AgentChatStatus.Submitted => KlyChatStatus.Submitted,
+        AgentChatStatus.Streaming => KlyChatStatus.Streaming,
+        _ => KlyChatStatus.Idle,
     };
 
     private EventCallback RetryHandler => _session.CanRetry ? _retry : default;
@@ -224,7 +224,7 @@ public partial class KlyAgentChat
             builder.OpenComponent<KlyButton>(5);
             builder.AddComponentParameter(6, nameof(KlyButton.Size), KlySize.Sm);
             builder.AddComponentParameter(7, nameof(KlyButton.Color), KlyColor.Error);
-            builder.AddComponentParameter(8, nameof(KlyButton.Variant), ButtonVariant.Soft);
+            builder.AddComponentParameter(8, nameof(KlyButton.Variant), KlyButtonVariant.Soft);
             builder.AddComponentParameter(9, nameof(KlyButton.LeadingIcon), RenderIcon(Options.Icons.Reload, "size-4"));
             builder.AddComponentParameter(10, nameof(KlyButton.OnClick), EventCallback.Factory.Create<MouseEventArgs>(this, RetryAsync));
             builder.AddComponentParameter(11, "data-kly-agent-retry", true);
@@ -285,7 +285,7 @@ public partial class KlyAgentChat
         {
             builder.OpenComponent<KlyButton>(0);
             builder.AddComponentParameter(1, nameof(KlyButton.Size), KlySize.Xs);
-            builder.AddComponentParameter(2, nameof(KlyButton.Variant), ButtonVariant.Ghost);
+            builder.AddComponentParameter(2, nameof(KlyButton.Variant), KlyButtonVariant.Ghost);
             builder.AddComponentParameter(3, nameof(KlyButton.Color), KlyColor.Neutral);
             builder.AddComponentParameter(4, nameof(KlyButton.Square), true);
             builder.AddComponentParameter(5, nameof(KlyButton.LeadingIcon), RenderIcon(Options.Icons.Edit, "size-4"));
@@ -314,7 +314,7 @@ public partial class KlyAgentChat
             {
                 builder.OpenComponent<KlyButton>(0);
                 builder.AddComponentParameter(1, nameof(KlyButton.Size), KlySize.Xs);
-                builder.AddComponentParameter(2, nameof(KlyButton.Variant), ButtonVariant.Ghost);
+                builder.AddComponentParameter(2, nameof(KlyButton.Variant), KlyButtonVariant.Ghost);
                 builder.AddComponentParameter(3, nameof(KlyButton.Color), KlyColor.Neutral);
                 builder.AddComponentParameter(4, nameof(KlyButton.Square), true);
                 builder.AddComponentParameter(5, nameof(KlyButton.Disabled), !RendererInfo.IsInteractive);
@@ -328,7 +328,7 @@ public partial class KlyAgentChat
             {
                 builder.OpenComponent<KlyButton>(10);
                 builder.AddComponentParameter(11, nameof(KlyButton.Size), KlySize.Xs);
-                builder.AddComponentParameter(12, nameof(KlyButton.Variant), ButtonVariant.Ghost);
+                builder.AddComponentParameter(12, nameof(KlyButton.Variant), KlyButtonVariant.Ghost);
                 builder.AddComponentParameter(13, nameof(KlyButton.Color), KlyColor.Neutral);
                 builder.AddComponentParameter(14, nameof(KlyButton.Square), true);
                 builder.AddComponentParameter(15, nameof(KlyButton.LeadingIcon), RenderIcon(Options.Icons.Reload, "size-4"));

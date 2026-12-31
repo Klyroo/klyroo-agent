@@ -8,7 +8,7 @@
 <div class="@Slots["code"]" data-kly-agent-code data-language="@Language">
     <div class="@Slots["codeHeader"]">
         <span class="@Slots["codeLanguage"]">@Language</span>
-        <KlyButton Size="KlySize.Xs" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" Square
+        <KlyButton Size="KlySize.Xs" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" Square
                    Disabled="@(!RendererInfo.IsInteractive)"
                    LeadingIcon="@RenderIcon(_copied ? Options.Icons.CopyCheck : Options.Icons.Copy, "size-4")"
                    OnClick="CopyAsync" aria-label="@(_copied ? Texts.Copied : Texts.CopyCode)" data-kly-agent-copy />

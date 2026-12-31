@@ -52,7 +52,7 @@ internal sealed class FakeStreamingClient(params FakeStreamingClient.Turn[] scri
 
     /// <summary>A tool call.</summary>
     public static Turn Call(string id, string tool, string json = "{}") => (_, token) => One(new ChatResponseUpdate(ChatRole.Assistant,
-        [new FunctionCallContent(id, tool, JsonSerializer.Deserialize<Dictionary<string, object?>>(json))])
+        [new FunctionCallContent(id, tool, JsonSerializer.Deserialize<Dictionary<string, object?>>(json, AIJsonUtilities.DefaultOptions))])
     { MessageId = "call-" + id }, token);
 
     /// <summary>Several turns streamed one after the other as one answer: text, then a tool call.</summary>

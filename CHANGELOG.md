@@ -21,6 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- `AsAIFunctions`, and so `KlyAgentChat` with a `Bridge`, works in a trimmed app, such as every published WebAssembly app. The tool did its work, then the model was told "Function failed", because the result was written with reflection. `Klyroo.Agent.AI` is now checked for trimming and NativeAOT when it is built.
+- `klyroo-agent-chat.css` no longer repeats rules of `klyroo.css`. Loaded after it, the copies won over the responsive and the soft variants of every component of the page: the mobile menu showed on a wide screen, and a soft badge lost its contrast.
 - An error whose reason ends with a full stop no longer ends with two.
 
 ## [0.1.0-preview.4]
