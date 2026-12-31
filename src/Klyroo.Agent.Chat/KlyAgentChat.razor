@@ -38,11 +38,11 @@ else
             {
                 if (message.Role == AgentChatRole.User)
                 {
-                    <KlyChatMessage @key="message.Id" Role="ChatRole.User" Text="@message.Text" Actions="@UserActions(message)" data-kly-agent-message="user" />
+                    <KlyChatMessage @key="message.Id" Role="KlyChatRole.User" Text="@message.Text" Actions="@UserActions(message)" data-kly-agent-message="user" />
                 }
                 else if (message.Parts.Count > 0 || message.IsStopped)
                 {
-                    <KlyChatMessage @key="message.Id" Role="ChatRole.Assistant" Streaming="message.IsStreaming" Actions="@AssistantActions(message)" data-kly-agent-message="assistant">
+                    <KlyChatMessage @key="message.Id" Role="KlyChatRole.Assistant" Streaming="message.IsStreaming" Actions="@AssistantActions(message)" data-kly-agent-message="assistant">
                         @foreach (var part in message.Parts)
                         {
                             switch (part)
@@ -79,7 +79,7 @@ else
         {
             <div class="@_slots["editing"]" data-kly-agent-editing>
                 <span>@Texts.Editing</span>
-                <KlyButton Size="KlySize.Xs" Variant="ButtonVariant.Ghost" Color="KlyColor.Neutral" OnClick="CancelEdit" data-kly-agent-cancel-edit>@Texts.CancelEdit</KlyButton>
+                <KlyButton Size="KlySize.Xs" Variant="KlyButtonVariant.Ghost" Color="KlyColor.Neutral" OnClick="CancelEdit" data-kly-agent-cancel-edit>@Texts.CancelEdit</KlyButton>
             </div>
         }
         <KlyChatPrompt Status="PromptStatus" OnSubmit="SubmitAsync" OnStop="Stop" OnReload="RetryHandler" Value="@_draft"

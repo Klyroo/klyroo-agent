@@ -53,7 +53,7 @@ internal static class AgentChatThemes
 }
 
 /// <summary>Per-instance class overrides of the slots of <see cref="KlyAgentChat"/> and of the parts it renders.</summary>
-public sealed record AgentChatUi : ISlotOverrides
+public sealed record AgentChatUi : IKlySlotOverrides
 {
     /// <summary>Classes merged into the <c>root</c> slot: the element around the messages and the prompt.</summary>
     public string? Root { get; init; }
@@ -124,7 +124,7 @@ public sealed record AgentChatUi : ISlotOverrides
     /// <summary>Classes merged into the <c>placeholderText</c> slot.</summary>
     public string? PlaceholderText { get; init; }
 
-    string? ISlotOverrides.For(string slot) => slot switch
+    string? IKlySlotOverrides.For(string slot) => slot switch
     {
         "root" => Root,
         "messages" => Messages,
