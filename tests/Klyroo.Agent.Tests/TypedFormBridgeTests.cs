@@ -368,6 +368,9 @@ public sealed class TypedFormBridgeTests
     // A form the engine does not know: whatever implements IFormRuntime can be registered, and the reason it gives for a refused write reaches the model.
     private sealed class StubField(string key, FormWriteResult onSet) : IFormFieldAccess
     {
+        public string? Error => null;
+        public bool IsDirty => false;
+        public bool IsValidating => false;
         public string Key => key;
         public FormFieldKind Kind => FormFieldKind.Text;
         public string Label => key;
@@ -393,10 +396,14 @@ public sealed class TypedFormBridgeTests
         public string? CurrentStepKey => null;
         public IReadOnlyList<IFormFieldAccess> Fields => fields;
         public event Action? Changed { add { } remove { } }
-        public Task<bool> SubmitAsync() => Task.FromResult(true);
+        public bool IsSubmitting => false;
+        public bool IsFirstStep => true;
+        public bool IsLastStep => true;
+        public IReadOnlyList<FormErrorEntry> GetErrorEntries() => [];
+        public Task<bool> SubmitAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
         public void Reset() { }
-        public Task<bool> NextStepAsync() => Task.FromResult(false);
-        public Task<bool> PreviousStepAsync() => Task.FromResult(false);
+        public Task<bool> NextStepAsync(CancellationToken cancellationToken = default) => Task.FromResult(false);
+        public Task<bool> PreviousStepAsync(CancellationToken cancellationToken = default) => Task.FromResult(false);
     }
 
     [Fact]
