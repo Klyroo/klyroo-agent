@@ -33,7 +33,7 @@ internal sealed class ScriptedChatClient(params Func<IReadOnlyList<ChatMessage>,
 public sealed class ChatLoopTests
 {
     private static ChatMessage Call(string id, string tool, string json) =>
-        new(ChatRole.Assistant, [new FunctionCallContent(id, tool, System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object?>>(json))]);
+        new(ChatRole.Assistant, [new FunctionCallContent(id, tool, System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object?>>(json, AIJsonUtilities.DefaultOptions))]);
 
     private static string ToolResultText(IReadOnlyList<ChatMessage> messages) =>
         string.Join("\n", messages.SelectMany(m => m.Contents).OfType<FunctionResultContent>().Select(r => r.Result?.ToString()));

@@ -566,7 +566,7 @@ public sealed class AgentChatSession : IDisposable
         }
         try
         {
-            var element = value is JsonElement json ? json : JsonSerializer.SerializeToElement(value, value.GetType(), AIJsonUtilities.DefaultOptions);
+            var element = value is JsonElement json ? json : JsonSerializer.SerializeToElement(value, AIJsonUtilities.DefaultOptions.GetTypeInfo(value.GetType()));
             if (element.ValueKind != JsonValueKind.Array)
             {
                 return [];

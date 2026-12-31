@@ -59,11 +59,6 @@ public static class AgentBridgeAIExtensions
         ApproveAll,
     }
 
-    private static readonly JsonSerializerOptions ResultOptions = new(JsonSerializerDefaults.Web)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
-
     private sealed class BridgeFunction(AgentBridgeService bridge, AgentToolDefinition definition, ActMode mode) : AIFunction
     {
         public override string Name => definition.Name;
@@ -118,18 +113,19 @@ public static class AgentBridgeAIExtensions
         private static JsonElement ToJson(AgentToolResult result) => result switch
         {
             AgentSnapshotResult { More: > 0 } truncated => Truncated(truncated),
-            AgentSnapshotResult snapshot => JsonSerializer.SerializeToElement(snapshot.Components, ResultOptions),
-            AgentQueryResult query => JsonSerializer.SerializeToElement(query.Matches, ResultOptions),
-            _ => JsonSerializer.SerializeToElement(result, result.GetType(), ResultOptions),
+            AgentSnapshotResult snapshot => JsonSerializer.SerializeToElement(snapshot.Components, AgentResultJson.Default.IReadOnlyListAgentComponentSnapshot),
+            AgentQueryResult query => JsonSerializer.SerializeToElement(query.Matches, AgentResultJson.Default.IReadOnlyListAgentQueryMatch),
+            AgentActResult act => JsonSerializer.SerializeToElement(act, AgentResultJson.Default.AgentActResult),
+            AgentToolError error => JsonSerializer.SerializeToElement(error, AgentResultJson.Default.AgentToolError),
         };
 
         // A snapshot cut at its limit ends with one item that says how many components were left out, as klyroo-agent.js does,
         // so the model knows to narrow down with query instead of believing it saw the whole page.
         private static JsonElement Truncated(AgentSnapshotResult snapshot)
         {
-            var items = JsonSerializer.SerializeToNode(snapshot.Components, ResultOptions)!.AsArray();
-            items.Add(new System.Text.Json.Nodes.JsonObject { ["more"] = snapshot.More, ["total"] = snapshot.Total });
-            return JsonSerializer.SerializeToElement(items, ResultOptions);
+            var items = JsonSerializer.SerializeToNode(snapshot.Components, AgentResultJson.Default.IReadOnlyListAgentComponentSnapshot)!.AsArray();
+            items.Add((System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject { ["more"] = snapshot.More, ["total"] = snapshot.Total });
+            return JsonSerializer.SerializeToElement(items, AgentResultJson.Default.JsonArray);
         }
 
         // The model's arguments arrive as JsonElement values (or plain values from a .NET caller); the bridge reads one JSON object.
@@ -151,7 +147,7 @@ public static class AgentBridgeAIExtensions
                             element.WriteTo(writer);
                             break;
                         default:
-                            JsonSerializer.Serialize(writer, value, value.GetType(), AIJsonUtilities.DefaultOptions);
+                            JsonSerializer.Serialize(writer, value, AIJsonUtilities.DefaultOptions.GetTypeInfo(value.GetType()));
                             break;
                     }
                 }

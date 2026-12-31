@@ -9,4 +9,7 @@
     <IsTrimmable>true</IsTrimmable>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Klyroo.Agent.AI" />
+  </ItemGroup>
 </Project>
