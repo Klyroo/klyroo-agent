@@ -21,7 +21,7 @@ public sealed class ToolDefinitionTests
                     Key = "toppings", Label = "Toppings", Kind = FormFieldKind.CheckboxGroup,
                     Options = [new("cheese", "Cheese"), new("olives", "Olives")],
                 },
-                new DynamicFieldSchema { Key = "note", Label = "Note", Condition = f => f.GetValue<double>("qty") > 5 },
+                new DynamicFieldSchema { Key = "note", Label = "Note", VisibleWhen = f => f.GetValue<double>("qty") > 5 },
             ],
         });
         var agent = new AgentBridgeService();

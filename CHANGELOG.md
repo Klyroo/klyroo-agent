@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The `reset` of a form that is defined at runtime goes back to the values it was loaded with, as the one of a typed form does. Before, it went back to the defaults of the schema, which is what `DynamicFormController.Reset()` did.
+
 ## [0.2.0-preview.1]
 
 ### Added

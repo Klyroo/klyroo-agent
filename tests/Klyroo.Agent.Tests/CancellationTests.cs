@@ -18,7 +18,7 @@ public sealed class CancellationTests
                 new DynamicFieldSchema { Key = "amount", Label = "Amount", Kind = FormFieldKind.Number },
                 new DynamicFieldSchema { Key = "note", Label = "Note", Kind = FormFieldKind.Text },
             ],
-            OnSubmit = _ =>
+            OnSubmit = (_, _) =>
             {
                 submits[0]++;
                 return Task.CompletedTask;

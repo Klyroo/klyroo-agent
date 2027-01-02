@@ -46,7 +46,7 @@ public sealed class FormVisibilityTests
             [
                 new DynamicFieldSchema
                 {
-                    Key = "g", Kind = FormFieldKind.Group, Condition = _ => showGroup,
+                    Key = "g", Kind = FormFieldKind.Group, VisibleWhen = _ => showGroup,
                     Fields = [new DynamicFieldSchema { Key = "inner", Label = "Inner", DefaultValue = "secret" }],
                 },
                 new DynamicFieldSchema
@@ -55,7 +55,7 @@ public sealed class FormVisibilityTests
                     Tabs =
                     [
                         new DynamicTabSchema { Key = "a", Label = "A", Fields = [new DynamicFieldSchema { Key = "tabbed", Label = "Tabbed", DefaultValue = "shown" }] },
-                        new DynamicTabSchema { Key = "b", Label = "B", Condition = _ => false, Fields = [new DynamicFieldSchema { Key = "tabHidden", Label = "Tab hidden", DefaultValue = "nope" }] },
+                        new DynamicTabSchema { Key = "b", Label = "B", VisibleWhen = _ => false, Fields = [new DynamicFieldSchema { Key = "tabHidden", Label = "Tab hidden", DefaultValue = "nope" }] },
                     ],
                 },
             ],

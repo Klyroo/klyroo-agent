@@ -35,7 +35,7 @@ public sealed class FormRefusalTests
             new() { Key = "one", Title = "One", Fields = [Required("name", "Full name")] },
             new() { Key = "two", Title = "Two", Fields = [Required("city", "City")] },
         ],
-        OnBeforeNext = mayLeave is null ? null : (_, step) => Task.FromResult(mayLeave(step)),
+        OnBeforeNext = mayLeave is null ? null : (_, step, _) => Task.FromResult(mayLeave(step)),
     };
 
     [Fact]
@@ -89,11 +89,21 @@ public sealed class FormRefusalTests
     [Fact]
     public async Task A_refusal_of_the_application_gives_its_message_or_says_that_there_is_none()
     {
-        var schema = new DynamicFormSchema { FormKey = "order", Title = "Order", Fields = [new() { Key = "note", Label = "Note" }], OnBeforeSubmit = _ => Task.FromResult(false) };
+        var schema = new DynamicFormSchema { FormKey = "order", Title = "Order", Fields = [new() { Key = "note", Label = "Note" }], OnBeforeSubmit = (_, _) => Task.FromResult(false) };
         Assert.Equal("the application did not accept the submission, and no field has an error.", await Refused(Setup(schema).Agent, "submit"));
 
-        var (agent, form) = Setup(schema);
-        form.SetFormError("The order is closed.", blocking: false);
+        var closed = new DynamicFormSchema
+        {
+            FormKey = "order",
+            Title = "Order",
+            Fields = [new() { Key = "note", Label = "Note" }],
+            OnBeforeSubmit = (f, _) =>
+            {
+                f.SetFormError("The order is closed.");
+                return Task.FromResult(false);
+            },
+        };
+        var (agent, form) = Setup(closed);
         Assert.Equal("the form has errors. The order is closed.", await Refused(agent, "submit"));
 
         (agent, form) = Setup(Wizard(_ => false));
@@ -105,7 +115,7 @@ public sealed class FormRefusalTests
     public async Task A_submission_that_still_runs_is_named()
     {
         var gate = new TaskCompletionSource();
-        var (agent, form) = Setup(new() { FormKey = "order", Title = "Order", Fields = [new() { Key = "note", Label = "Note" }], OnSubmit = _ => gate.Task });
+        var (agent, form) = Setup(new() { FormKey = "order", Title = "Order", Fields = [new() { Key = "note", Label = "Note" }], OnSubmit = (_, _) => gate.Task });
         var running = form.SubmitAsync();
         Assert.Equal("the form is being submitted; wait until it ends.", await Refused(agent, "submit"));
         gate.SetResult();

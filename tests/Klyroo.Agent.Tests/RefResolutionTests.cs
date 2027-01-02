@@ -16,7 +16,7 @@ public sealed class RefResolutionTests
                 // Two fields with the same label: the first is in a group that is not shown.
                 new DynamicFieldSchema
                 {
-                    Key = "g", Kind = FormFieldKind.Group, Condition = _ => false,
+                    Key = "g", Kind = FormFieldKind.Group, VisibleWhen = _ => false,
                     Fields = [new DynamicFieldSchema { Key = "oldNotes", Label = "Notes", Kind = FormFieldKind.Select, Options = [new("a", "Archived")] }],
                 },
                 new DynamicFieldSchema { Key = "notes", Label = "Notes", Kind = FormFieldKind.Select, Options = [new("u", "Urgent"), new("l", "Later")] },

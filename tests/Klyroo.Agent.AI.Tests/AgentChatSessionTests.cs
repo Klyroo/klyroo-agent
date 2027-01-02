@@ -21,7 +21,7 @@ public sealed class AgentChatSessionTests
             FormKey = "refund",
             Title = "Refund",
             Fields = [new DynamicFieldSchema { Key = "amount", Label = "Amount", Kind = FormFieldKind.Number }],
-            OnSubmit = _ =>
+            OnSubmit = (_, _) =>
             {
                 submits[0]++;
                 return Task.CompletedTask;

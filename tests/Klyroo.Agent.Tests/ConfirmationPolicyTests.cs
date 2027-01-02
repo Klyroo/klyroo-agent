@@ -12,7 +12,7 @@ public sealed class ConfirmationPolicyTests
             FormKey = "pay",
             Title = "Payment",
             Fields = [new DynamicFieldSchema { Key = "amount", Label = "Amount", Kind = FormFieldKind.Number }],
-            OnSubmit = _ =>
+            OnSubmit = (_, _) =>
             {
                 submits[0]++;
                 return Task.CompletedTask;
@@ -197,7 +197,7 @@ public sealed class ConfirmationPolicyTests
             FormKey = "f",
             Title = "F",
             Fields = [new DynamicFieldSchema { Key = "a", Label = "A" }],
-            OnSubmit = _ =>
+            OnSubmit = (_, _) =>
             {
                 submits++;
                 return Task.CompletedTask;
