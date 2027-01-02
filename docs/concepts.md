@@ -133,8 +133,8 @@ culture:
 The rules live in `Klyroo.Form`, with their tests; the bridge no longer has its own copy. A value that does not fit fails the step
 with the reason and leaves the form untouched, so the model can correct itself. An empty value (`null` or `""`) clears a text,
 number, date or single choice field, and empties a multiple choice. The `clear` action stores the empty value of the kind: `false`
-for a checkbox or switch, an empty list for tags and multiple choices, `null` elsewhere. `reset` restores the schema default
-through the form. A dashboard `setView` fails when the key is not an enabled view.
+for a checkbox or switch, an empty list for tags and multiple choices, `null` elsewhere. `reset` goes back to the value
+the form was loaded with. A dashboard `setView` fails when the key is not an enabled view.
 
 ## Spreadsheet imports
 

@@ -39,7 +39,7 @@ public sealed class BridgeActionRulesTests
             FormKey = "f",
             Title = "Profile",
             Fields = [new DynamicFieldSchema { Key = "name", Label = "Name" }],
-            OnSubmit = _ => throw new InvalidOperationException("database down at db.internal:5432"),
+            OnSubmit = (_, _) => throw new InvalidOperationException("database down at db.internal:5432"),
         });
         agent.RegisterForm(form, confirmSubmit: false);
 
@@ -118,7 +118,7 @@ public sealed class BridgeActionRulesTests
             FormKey = "f",
             Fields =
             [
-                new DynamicFieldSchema { Key = "company", Label = "Company", Condition = _ => false },
+                new DynamicFieldSchema { Key = "company", Label = "Company", VisibleWhen = _ => false },
                 new DynamicFieldSchema { Key = "name", Label = "Name" },
             ],
         });

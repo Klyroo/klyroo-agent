@@ -22,7 +22,7 @@
 else
 {
     <div data-kly-agent-chat data-status="@StatusValue" class="@_slots["root"]" @onkeydown="EscapeHandler" @attributes="AdditionalAttributes">
-        <KlyChatMessages Status="ListStatus" Label="@Label" Error="ErrorFragment" Class="@_slots["messages"]">
+        <KlyChatMessages Status="ListStatus" AriaLabel="@Label" Error="ErrorFragment" Class="@_slots["messages"]">
             @if (_session.Messages.Count == 0 && _session.PendingApprovals.Count == 0)
             {
                 @if (EmptyContent is not null)
@@ -83,6 +83,6 @@ else
             </div>
         }
         <KlyChatPrompt Status="PromptStatus" OnSubmit="SubmitAsync" OnStop="Stop" OnReload="RetryHandler" Value="@_draft"
-                       Placeholder="@Placeholder" Label="@PromptLabel" Autofocus="Autofocus" Disabled="Disabled" Footer="PromptFooter" Class="@_slots["prompt"]" />
+                       Placeholder="@Placeholder" AriaLabel="@PromptLabel" Autofocus="Autofocus" Disabled="Disabled" Footer="PromptFooter" Class="@_slots["prompt"]" />
     </div>
 }

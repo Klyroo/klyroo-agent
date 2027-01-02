@@ -33,7 +33,7 @@ public sealed class AgentAIFunctionTests
                         Options = [new("damaged", "Damaged"), new("late", "Late")],
                     },
                 ],
-                OnSubmit = _ => Task.CompletedTask,
+                OnSubmit = (_, _) => Task.CompletedTask,
             }),
         };
         setup.Bridge.RegisterForm(setup.Form, confirmSubmit);
@@ -56,7 +56,7 @@ public sealed class AgentAIFunctionTests
                     Options = [new("damaged", "Damaged"), new("late", "Late")],
                 },
             ],
-            OnSubmit = _ =>
+            OnSubmit = (_, _) =>
             {
                 setup!.Submits++;
                 return Task.CompletedTask;

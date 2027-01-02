@@ -50,7 +50,7 @@ public sealed class ChatLoopTests
                 new DynamicFieldSchema { Key = "amount", Label = "Amount", Kind = FormFieldKind.Number },
                 new DynamicFieldSchema { Key = "reason", Label = "Reason", Kind = FormFieldKind.Select, Options = [new("damaged", "Damaged"), new("late", "Late")] },
             ],
-            OnSubmit = _ =>
+            OnSubmit = (_, _) =>
             {
                 submits[0]++;
                 return Task.CompletedTask;

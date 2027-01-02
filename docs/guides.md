@@ -55,7 +55,7 @@ A form built from `Steps` exposes `nextStep` and `previousStep` on the form comp
 are listed; fields of another step that is in effect appear only with `Snapshot(includeOffPage: true)`, flagged `OffPage`,
 and refuse every write (`setValue`, `toggle`, `clear`, `reset`) with a reason that points to `nextStep`. The agent fills the
 current step, calls `nextStep`, which validates the step like a user pressing Next, and then writes the fields of the next one.
-A field that is not in effect, because its `VisibleWhen` condition is false (`Condition` on a dynamic schema), its container or tab is hidden, or its step is skipped, is
+A field that is not in effect, because its `VisibleWhen` condition is false, its container or tab is hidden, or its step is skipped, is
 absent and refuses every step, a disabled field refuses every step too, and hidden inputs are never exposed.
 
 ```csharp

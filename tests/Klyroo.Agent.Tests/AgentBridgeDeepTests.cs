@@ -25,7 +25,7 @@ public sealed class AgentBridgeDeepTests
                     [
                         new DynamicFieldSchema { Key = "org", Label = "Org Name", DefaultValue = "InitialOrg", Required = true },
                         new DynamicFieldSchema { Key = "newsletter", Label = "Newsletter", Kind = FormFieldKind.Checkbox, DefaultValue = false },
-                        new DynamicFieldSchema { Key = "hiddenNote", Label = "Hidden Note", Condition = f => f.GetValue<bool>("newsletter") }
+                        new DynamicFieldSchema { Key = "hiddenNote", Label = "Hidden Note", VisibleWhen = f => f.GetValue<bool>("newsletter") }
                     ]
                 },
                 new DynamicStepSchema
