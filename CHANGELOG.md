@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0-preview.1]
+
 ### Added
 
 - Guides to draw the conversation yourself, show Markdown with `KlyAgentMarkdown` and choose the text of an error.
@@ -122,7 +124,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `UndoStack<T>`, a bounded undo and redo history, in the dependency-free, NativeAOT-compatible `Klyroo.Agent.Core` package.
 - Browser runtime `klyroo-agent.js` (snapshot, query, act, observe and WebMCP registration) shipped as a static web asset of `Klyroo.Agent`.
 
-[Unreleased]: https://github.com/klyroo/klyroo-agent/compare/v0.1.0-preview.4...HEAD
+[Unreleased]: https://github.com/klyroo/klyroo-agent/compare/v0.2.0-preview.1...HEAD
+[0.2.0-preview.1]: https://github.com/klyroo/klyroo-agent/compare/v0.1.0-preview.4...v0.2.0-preview.1
 [0.1.0-preview.4]: https://github.com/klyroo/klyroo-agent/compare/v0.1.0-preview.3...v0.1.0-preview.4
 [0.1.0-preview.3]: https://github.com/klyroo/klyroo-agent/compare/v0.1.0-preview.2...v0.1.0-preview.3
 [0.1.0-preview.2]: https://github.com/klyroo/klyroo-agent/compare/v0.1.0-preview.1...v0.1.0-preview.2
